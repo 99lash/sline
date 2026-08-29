@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build and Distribution Outputs
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Internal / Agent Workspaces & Superpowers Specs
+.agents/
+docs/superpowers/
+
+# Caches & Temporary Files
+.cache/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Test & Coverage
+coverage/
+.nyc_output/
+
+# Local Environment & Secrets
+.env
+.env.local
+.env.*.local

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Architecture Documentation"
+    url: "https://github.com/your-username/sline/blob/main/docs/ARCHITECTURE.md"
+    about: "Read the system architecture and runtime specifications."
+  - name: "Contributor Guide"
+    url: "https://github.com/your-username/sline/blob/main/CONTRIBUTING.md"
+    about: "Step-by-step instructions for adding themes, translations, and widgets."

@@ -1,0 +1,137 @@
+# Contributing to sline
+
+Thank you for your interest in contributing to `sline`. We aim to provide clear, low-friction contribution pathways so you can pick up a task, implement it, test it, and submit a verified Pull Request in under 20 to 30 minutes.
+
+---
+
+## Table of Contents
+- [1. Prerequisites and Setup](#1-prerequisites-and-setup)
+- [2. Quick Contribution Paths](#2-quick-contribution-paths)
+  - [Path A: Adding a Theme (~10-15 min)](#path-a-adding-a-theme-10-15-min)
+  - [Path B: Adding Localization (~15-20 min)](#path-b-adding-localization-15-20-min)
+  - [Path C: Adding a Widget (~20-30 min)](#path-c-adding-a-widget-20-30-min)
+- [3. Developer Scripts and Tooling](#3-developer-scripts-and-tooling)
+- [4. Pull Request Quality Gates](#4-pull-request-quality-gates)
+- [5. Licensing and Governance](#5-licensing-and-governance)
+
+---
+
+## 1. Prerequisites and Setup
+
+`sline` is managed as a `pnpm` monorepo. Verify that your system has the required tooling:
+
+| Tool | Minimum Version | Command to Verify |
+|---|---|---|
+| Node.js | `>= 18.0.0` (LTS recommended) | `node -v` |
+| pnpm | `>= 9.0.0` | `pnpm -v` |
+| Git | `>= 2.30.0` | `git --version` |
+
+### Setup Commands
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/<your-username>/sline.git
+cd sline
+
+# 2. Create a branch
+git checkout -b feat/my-contribution
+
+# 3. Install dependencies
+pnpm install
+
+# 4. Build packages
+pnpm build
+```
+
+---
+
+## 2. Quick Contribution Paths
+
+The repository is modularized to support isolated extension without requiring deep context across the entire codebase.
+
+### Path A: Adding a Theme (~10-15 min)
+
+1. Create a theme definition in `packages/core/src/themes/<theme-id>.ts`:
+   ```ts
+   import type { ThemeDefinition } from '../types';
+
+   export const myTheme: ThemeDefinition = {
+     id: 'my-theme',
+     name: 'My Theme',
+     colors: {
+       primary: '#57caff',
+       accent: '#ff7daf',
+       success: '#5cdb6d',
+       warning: '#ffd427',
+       danger: '#fe4450',
+       bg: '#1a1a24',
+       text: '#ffffff',
+       subtle: '#626880'
+     }
+   };
+   ```
+2. Export and register the theme in `packages/core/src/themes/index.ts`.
+3. Verify changes with `pnpm test` and preview with `pnpm dev:tui`.
+
+---
+
+### Path B: Adding Localization (~15-20 min)
+
+1. Copy `packages/core/locales/en.json` to `packages/core/locales/<lang-code>.json` (e.g., `es.json`, `fr.json`, `tl.json`).
+2. Translate values while preserving placeholder tokens (`{model}`, `{count}`, `{percent}`, `{time}`).
+3. Register the locale in `packages/core/src/i18n/index.ts`.
+4. Verify with `pnpm test`.
+
+---
+
+### Path C: Adding a Widget (~20-30 min)
+
+1. Create a widget definition in `packages/core/src/widgets/<widget-id>.ts`:
+   ```ts
+   import type { Widget, RenderContext, FormattedBadge } from '../types';
+
+   export const batteryWidget: Widget = {
+     id: 'battery-status',
+     name: 'Battery Level',
+     category: 'system',
+     description: 'Displays battery percentage and charging state',
+     render(ctx: RenderContext): FormattedBadge {
+       return {
+         text: '85%',
+         color: ctx.theme.colors.success
+       };
+     }
+   };
+   ```
+2. Register the widget in `packages/core/src/widgets/index.ts`.
+3. Verify with `pnpm test:render` and `pnpm test`.
+
+---
+
+## 3. Developer Scripts and Tooling
+
+| Command | Action | Purpose |
+|---|---|---|
+| `pnpm dev:tui` | Starts TUI in mock mode | Preview interactive dashboard components |
+| `pnpm test:render` | Runs hook simulator | Test ANSI rendering against mock JSON payloads |
+| `pnpm typecheck` | `tsc --noEmit` | Check TypeScript types across packages |
+| `pnpm lint` | Linter check | Verify code formatting and linting rules |
+| `pnpm test` | Vitest runner | Run test suites |
+| `pnpm dev:site` | Astro docs server | Local documentation site preview |
+
+---
+
+## 4. Pull Request Quality Gates
+
+Before submitting a Pull Request, confirm that:
+1. `pnpm typecheck` passes with zero errors.
+2. `pnpm lint` passes without formatting violations.
+3. `pnpm test` passes all test suites.
+4. `pnpm build` completes cleanly.
+
+---
+
+## 5. Licensing and Governance
+
+- `sline` is licensed under the [MIT License](LICENSE).
+- Inbound contributions are licensed under standard MIT terms. Contributors retain copyright over their original code without requiring a Contributor License Agreement (CLA).
