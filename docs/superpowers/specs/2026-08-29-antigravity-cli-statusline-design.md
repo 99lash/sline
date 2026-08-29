@@ -2,7 +2,7 @@
 
 - **Date**: 2026-08-29
 - **Target Release / Educational Milestone**: CS Course / Workshop (Early 2027) & Open-Source Community
-- **Package Manager**: `pnpm`
+- **Monorepo Workspace Engine**: `pnpm` (`pnpm-workspace.yaml`)
 - **CLI / Binary Name**: `sline`
 - **Supported AI Terminals**: Antigravity CLI (`agy`) [Primary], Claude Code [Adapter Ready]
 
@@ -10,50 +10,74 @@
 
 ## 1. Executive Summary & Goals
 
-`sline` is a standalone, developer-friendly Command-Line Interface (CLI) and Terminal User Interface (TUI) utility designed to configure, customize, and manage statusline footers for Agentic AI Terminals (starting with Google Antigravity CLI and architected with adapters for Claude Code).
+`sline` is a standalone, developer-friendly Command-Line Interface (CLI), Terminal User Interface (TUI), and Documentation Ecosystem designed to configure, customize, and manage statusline footers for Agentic AI Terminals (starting with Google Antigravity CLI and architected with adapters for Claude Code).
 
 ### Key Objectives
-1. **Zero AI Token Waste**: Configuration, theming, and element management are handled entirely locally via interactive TUI or single CLI commands, eliminating the need to consume AI context window tokens.
+1. **Zero AI Token Waste**: Configuration, theming, and element management are handled entirely locally via interactive TUI (`sline` / `!sline`) or single CLI commands, eliminating the need to consume AI context window tokens.
 2. **Dual Management Interface**:
-   - **`gh` CLI style**: Instant, scriptable single commands for direct terminal manipulation (e.g., `agy-statusline widget enable git-branch`).
+   - **`gh` CLI style**: Instant, scriptable single commands for direct terminal manipulation (e.g., `sline widget enable git-branch`).
    - **`gh-dash` / Jules CLI style**: Full-screen interactive TUI dashboard with live statusline preview, drag/reorder controls, and preset management.
 3. **Two-Tier High-Performance Architecture**:
    - **Management Tier**: Rich React / Ink + Commander.js application for interactive configuration.
-   - **Hook Execution Tier**: An ultra-lean, pre-compiled zero-dependency ES module hook deployed directly to Antigravity's hook directory (`~/.gemini/antigravity-cli/hooks/agy-statusline-render.mjs`), executing in `<15ms` on every keystroke/turn without loading heavy React/TUI dependencies.
+   - **Hook Execution Tier**: An ultra-lean, pre-compiled zero-dependency ES module hook deployed directly to Antigravity's hook directory (`~/.gemini/antigravity-cli/hooks/sline-render.mjs`), executing in `<15ms` on every keystroke/turn without loading heavy React/TUI dependencies.
 4. **Jules CLI Aesthetic + Antigravity Palette**:
    - Structured card panels, rounded borders, clear breadcrumbs, and Google DeepMind Antigravity signature neon accents (`#57caff`, `#5cdb6d`, `#ffd427`, `#ff7daf`).
-5. **Modular Adapter Pattern for Future AI Terminals**:
-   - Single package with `pnpm`, structured with a shared `src/core/` engine and modular terminal adapters (`src/adapters/antigravity/`, `src/adapters/claude/`).
-6. **Cross-Platform & Educational Ready**:
-   - Written in modern TypeScript, bundled with `tsup`/`esbuild`. Designed for computer science students to easily read, extend, and contribute new widgets, themes, and translations.
+5. **Modern pnpm Monorepo with Integrated Documentation Site**:
+   - Monorepo containing the core engine, CLI/TUI distribution package, and an official documentation website (`packages/site` inspired by `https://antigravity.google/docs`).
+6. **Student-Friendly Open-Source Architecture**:
+   - Written in modern TypeScript, bundled with `tsup`/`esbuild`. Modularized so university CS students can contribute new themes, language translations, and custom widgets in under 30 minutes.
 
 ---
 
-## 2. Technical Rationales & Architectural Decisions
+## 2. Monorepo Workspace Structure
 
-### 2.1 Why TypeScript Source + Pre-bundled ES Module (`.mjs`) Hook?
-- **Development Experience**: Developers and CS students write 100% typed TypeScript in `src/hook/renderer.ts`.
-- **Zero Runtime Compilation Overhead**: Instead of running `tsx` or `ts-node` at runtime (which adds a 200–500ms compilation delay per keystroke), `tsup` bundles the hook into a standalone, tree-shaken `.mjs` file with 0 external npm dependencies during build/deployment.
-- **Sub-15ms Cold Start**: Antigravity executes `node ~/.gemini/antigravity-cli/hooks/agy-statusline-render.mjs` directly with native V8 speed.
-
-### 2.2 Why a Single Cross-Platform Node.js Hook vs `.sh` / `.ps1` Scripts?
-| Aspect | Old Approach (`.sh` + `.ps1`) | Our Architecture (Pre-bundled `.mjs`) |
-|---|---|---|
-| **Code Duplication** | Logic duplicated across Bash, awk, and PowerShell | Single unified TypeScript codebase |
-| **JSON Parsing** | Requires external `jq` on Linux/macOS; complex regex | Native `JSON.parse()` in V8 (`<0.5ms`) |
-| **Windows Performance** | `powershell.exe` cold start takes **500ms–1.5s** | Node.js process executes in **<15ms** |
-| **Windows Compatibility** | Fails if `sh.exe` / Git Bash is missing from PATH | 100% native across macOS, Linux, and Windows |
-| **Color & Glyphs** | Inconsistent 24-bit TrueColor support across shells | Standard ANSI TrueColor escape sequences |
-
-### 2.3 Why Single Package with Modular Adapters over Full Monorepo?
-- Avoids npm publishing and cross-package versioning overhead (e.g. publishing 4 separate packages).
-- Shared `src/core/` provides common TUI components, preset schemas, theme rendering, and i18n.
-- Terminal-specific settings (e.g., AGY 3-tier settings + `trusted_hooks.json` vs Claude Code `CLAUDE.md` / `config.json`) live inside isolated adapters under `src/adapters/`.
-- Can be seamlessly migrated to a `pnpm-workspace` multi-package monorepo in the future when multi-terminal support matures.
+```
+sline/
+├── pnpm-workspace.yaml            # pnpm workspace definition
+├── package.json                   # Root scripts (build, test, lint, dev)
+├── turbo.json (optional)          # Build caching and task orchestration
+├── packages/
+│   ├── core/                      # Shared business logic, schemas, themes, widgets, i18n
+│   │   ├── src/
+│   │   │   ├── config/            # Schema, validation, preset defaults
+│   │   │   ├── widgets/           # Standard widgets (model, quota, git, memory, custom)
+│   │   │   ├── themes/            # TrueColor palette definitions (Antigravity Neon, Catppuccin, etc.)
+│   │   │   ├── i18n/              # Localization engine & loader
+│   │   │   └── formatters/        # CJK width calculator, ANSI helpers, Powerline glyphs
+│   │   ├── locales/               # Translation files (en.json, zh-tw.json, ja.json, tl.json, es.json)
+│   │   ├── package.json
+│   │   └── tsconfig.json
+│   ├── sline/                     # Primary distribution package (CLI + TUI + Hook deployer)
+│   │   ├── bin/
+│   │   │   └── sline.js           # CLI binary entry point
+│   │   ├── src/
+│   │   │   ├── cli/               # Commander.js commands (preset, widget, theme, lang, doctor)
+│   │   │   ├── tui/               # Ink / React UI (Dashboard, Onboarding, LivePreview, Inspector)
+│   │   │   ├── adapters/          # Terminal adapters (Antigravity 3-tier syncer, Claude adapter)
+│   │   │   └── hook/              # Standalone hook source (compiled to sline-render.mjs)
+│   │   ├── package.json
+│   │   ├── tsconfig.json
+│   │   └── tsup.config.ts         # Pre-bundles hook into standalone zero-dep .mjs
+│   └── site/                      # Official Documentation Website (Astro Starlight / Nextra)
+│       ├── src/                   # Getting started, customization guides, widget API, showcase
+│       ├── public/                # Screenshots, demos, brand assets
+│       ├── package.json
+│       └── astro.config.mjs
+├── docs/                          # Architecture specs & contributor guides
+│   ├── superpowers/specs/         # Design specifications
+│   ├── CONTRIBUTING.md            # Student contribution guide
+│   └── ARCHITECTURE.md            # Technical overview
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                 # Automated typecheck, test, and lint workflow
+│       └── deploy-docs.yml        # Deploy docs site to GitHub Pages / Vercel
+├── tsconfig.base.json
+└── README.md
+```
 
 ---
 
-## 3. High-Level Architecture
+## 3. High-Level System Architecture
 
 ```mermaid
 graph TD
@@ -61,10 +85,10 @@ graph TD
         UserCLI["Terminal Commands (sline preset, widget, doctor)"]
         UserTUI["Interactive TUI Dashboard (Ink / React)"]
         InSessionEscape["In-Session Shell Escape: !sline (0-Token Local Execution)"]
+        DocsSite["Documentation & Showcase Site (packages/site)"]
     end
 
-    subgraph "Core Engine (src/core/)"
-        CLIParser["Commander.js CLI Router"]
+    subgraph "packages/core"
         ConfigManager["Config Manager (~/.config/sline/config.json)"]
         PresetManager["Preset Manager (Local Presets + Export/Import)"]
         I18nEngine["i18n Localization Engine (en, zh-tw, ja, tl, es)"]
@@ -72,21 +96,23 @@ graph TD
         ThemeEngine["TrueColor Theme & Powerline Glyphs Engine"]
     end
 
-    subgraph "Terminal Adapters (src/adapters/)"
+    subgraph "packages/sline (CLI & Adapters)"
+        CLIParser["Commander.js CLI Router"]
         AGYAdapter["Antigravity Adapter (3-Tier Settings, Trusted Hooks, Quota Scraper)"]
-        ClaudeAdapter["Claude Code Adapter (Statusline Settings, Cost Adapter)"]
+        ClaudeAdapter["Claude Code Adapter (Statusline Settings Adapter)"]
     end
 
     subgraph "Antigravity CLI Runtime Environment"
         AGYSettings["~/.gemini/antigravity-cli/settings.json\n~/.gemini/settings.json\n<workspace>/.gemini/settings.json"]
         TrustedHooks["~/.gemini/trusted_hooks.json"]
-        FastHook["~/.gemini/antigravity-cli/hooks/agy-statusline-render.mjs\n(Zero-Dependency, <15ms Execution)"]
+        FastHook["~/.gemini/antigravity-cli/hooks/sline-render.mjs\n(Zero-Dependency, <15ms Execution)"]
         BgQuotaWorker["~/.gemini/antigravity-cli/hooks/fetch-local-quota.mjs\n(Detached Async Worker)"]
         QuotaCache["~/.gemini/tmp/real_quota_cache.json"]
     end
 
     UserCLI --> CLIParser
     UserTUI --> ConfigManager
+    InSessionEscape --> UserTUI
     CLIParser --> ConfigManager
     ConfigManager --> AGYAdapter
     ConfigManager --> ClaudeAdapter
@@ -105,9 +131,9 @@ graph TD
 ## 4. User Flows & Experiences
 
 ### 4.1 First-Time User Experience (Onboarding Flow)
-When a user runs `agy-statusline` without prior setup:
+When a user runs `sline` without prior setup:
 1. **Welcome Screen**: Clean Jules-style bordered card with Antigravity logo.
-2. **Language Selection**: Choose interface language (`en`, `zh-tw`, `ja`, `tl`, etc.).
+2. **Language Selection**: Choose interface language (`en`, `zh-tw`, `ja`, `tl`, `es`, etc.).
 3. **Preset / Elements Selection**:
    - Option to pick a starter preset (`Standard`, `Minimalist`, `Power User`, `Quota Tracker`).
    - Or customize elements via interactive checklist.
@@ -116,15 +142,15 @@ When a user runs `agy-statusline` without prior setup:
    - Choose default theme (Antigravity Neon, Catppuccin, Tokyo Night, Nord, etc.).
 5. **Auto-Deployment & Migration**:
    - Detects if legacy hooks exist (e.g. `AndyAWD/antigravity-cli-statusline`) and offers automatic backup/migration.
-   - Compiles and writes zero-dependency hook to `~/.gemini/antigravity-cli/hooks/`.
+   - Compiles and writes zero-dependency hook to `~/.gemini/antigravity-cli/hooks/sline-render.mjs`.
    - Updates 3-tier `settings.json` and `trusted_hooks.json`.
 
 ### 4.2 Interactive TUI Dashboard (`gh-dash` / Jules Style)
-Running `agy-statusline` (or `agy-statusline dashboard`):
+Running `sline` (or `sline dashboard`):
 
 ```
 ╭──────────────────────────────────────────────────────────────────────────╮
-│ 🌌 Antigravity Statusline Manager v1.0.0                      [Preset: dev]│
+│ 🌌 Antigravity Statusline Manager (sline) v1.0.0              [Preset: dev]│
 ├──────────────────────────────────────────────────────────────────────────┤
 │ ❯ LIVE STATUSLINE PREVIEW:                                               │
 │ [ ⚡ Claude 3.7 Sonnet ] ── [ 🟢 Quota: 86% (2h 15m) ] ── [ 🌿 main* ] ──  │
@@ -178,10 +204,10 @@ sline preview
 
 ## 5. Preset & Configuration System
 
-### 5.1 Configuration Schema (`~/.config/agy-statusline/config.json`)
+### 5.1 Configuration Schema (`~/.config/sline/config.json`)
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/username/agy-statusline/main/schema.json",
+  "$schema": "https://raw.githubusercontent.com/username/sline/main/packages/core/schema.json",
   "version": 1,
   "activePreset": "default",
   "language": "en",
@@ -235,7 +261,7 @@ sline preview
 ```
 
 ### 5.2 AGY Settings 3-Tier Synchronization
-Whenever settings or presets are applied, `agy-statusline` updates:
+Whenever settings or presets are applied, `sline` updates:
 1. `~/.gemini/antigravity-cli/settings.json` (Priority 1)
 2. `~/.gemini/settings.json` (Priority 2)
 3. `<workspace>/.gemini/settings.json` (if present)
@@ -259,66 +285,61 @@ Whenever settings or presets are applied, `agy-statusline` updates:
 
 ---
 
-## 7. Cross-Platform Safeguards & Edge Cases
+## 7. Cross-Platform Safeguards & Critical Edge Cases
 
-1. **Windows UTF-8 & BOM Immunity**:
-   - All file writes use `{ encoding: 'utf8' }` without BOM.
-   - All file reads strip leading `\uFEFF` before calling `JSON.parse()`.
-2. **Windows Path Escaping**:
-   - Automatically handles backslashes vs forward slashes in JSON configurations and `trusted_hooks.json`.
-3. **Windows PowerShell Spawning Lag Avoidance**:
-   - Avoids running heavy PowerShell commands in the synchronous hook render loop. All system and quota probes are offloaded to background workers or native Node `process.memoryUsage()`.
-4. **Terminal Width & CJK Character Width**:
-   - Accurately computes display widths for Chinese/Japanese/Korean and emoji glyphs so statusline does not wrap awkwardly mid-badge.
-5. **Diagnostics & Self-Healing (`agy-statusline doctor`)**:
-   - Tests hook syntax and execution time in milliseconds.
-   - Verifies 3-tier settings consistency.
-   - Checks `trusted_hooks.json` registrations.
-   - Verifies Git availability in system PATH.
+### 7.1 Concurrency Across Multiple Terminals
+- **Edge Case**: Multiple `agy` tabs open simultaneously.
+- **Safeguard**: Atomic cache writes (writing to `.tmp` file and using `fs.renameSync`) ensure no race conditions or corrupted JSON snapshots when reading `real_quota_cache.json`.
+
+### 7.2 Large Git Repositories (Monorepos)
+- **Edge Case**: In massive git repositories, `git status --porcelain` can take >500ms.
+- **Safeguard**: 1000ms hard execution timeout on git child processes with fallback to branch name only, plus 1-second in-memory/file memoization.
+
+### 7.3 Visual Width Calculation (CJK & Emoji Glyphs)
+- **Edge Case**: CJK characters (繁體中文, 日本語, 한국어) and emojis (`🤖`, `🌿`, `⏳`) are 2 terminal columns wide. Calculating length via `str.length` causes wrapping overflow and misaligned borders.
+- **Safeguard**: Accurate character width calculation on ANSI-stripped strings (2 columns for CJK/emojis, 1 column for ASCII).
+
+### 7.4 Windows UTF-8, BOM & Path Escaping
+- **Edge Case**: PowerShell/Windows file writing may introduce UTF-8 BOM (`\uFEFF`) or unescaped backslashes.
+- **Safeguard**: All file reads strip `\uFEFF` before `JSON.parse()`. File writes enforce UTF-8 without BOM. Registers both `/` and `\` path variants in `trusted_hooks.json` to prevent security prompts.
+
+### 7.5 Diagnostics & Self-Healing (`sline doctor`)
+- Automated command testing hook syntax, execution latency in milliseconds, 3-tier settings consistency, Git PATH availability, and `trusted_hooks.json` registrations.
 
 ---
 
-## 8. Project Structure & Open-Source Modularity
+## 8. Open-Source & Student Contribution Architecture
 
-```
-agy-cli-statusline/
-├── bin/
-│   └── agy-statusline.js          # CLI entry point executable
-├── src/
-│   ├── core/                      # Shared core logic across any terminal
-│   │   ├── config/                # Config loader, schema validator, preset manager
-│   │   ├── widgets/               # Standard widgets (model, memory, git, time, custom cmd)
-│   │   ├── themes/                # Antigravity Neon, Catppuccin, Nord, TrueColor palette
-│   │   ├── i18n/                  # Localization engine (en, zh-tw, ja, tl, es)
-│   │   └── formatters/            # Smart multiline wrap, ANSI formatting, Powerline glyphs
-│   ├── adapters/                  # Terminal-specific adapters
-│   │   ├── antigravity/           # 3-tier settings syncer, trusted_hooks, real quota scraper
-│   │   └── claude/                # Claude Code statusline hook adapter (future ready)
-│   ├── cli/                       # Commander.js command handlers
-│   │   ├── commands/              # init, preset, widget, theme, lang, doctor, status
-│   │   └── index.ts
-│   ├── tui/                       # React / Ink Components (Jules CLI style)
-│   │   ├── components/            # LivePreview, WidgetList, Inspector, HelpBar
-│   │   ├── views/                 # DashboardView, OnboardingView, PresetModal
-│   │   └── App.tsx
-│   └── hook/                      # Zero-Dependency Standalone Hook Template (bundled to .mjs)
-│       ├── renderer.ts            # Fast hook entry point (compiled to agy-statusline-render.mjs)
-│       └── fetch-quota.ts         # Detached async quota worker
-├── locales/                       # JSON translation files (en.json, zh-tw.json, ja.json, tl.json)
-├── tests/                         # Unit tests (Vitest)
-├── package.json
-├── pnpm-lock.yaml
-├── tsconfig.json
-├── tsup.config.ts
-└── README.md
-```
+To make `sline` an engaging open-source project for students in the 2027 CS Workshop ("Seminars & Workshops in IT Trends"):
+
+### 8.1 "Good First Issue" Extension Points
+1. **Adding a New Theme** (`packages/core/src/themes/`):
+   - Simply define a TrueColor palette object (e.g. `synthwave.ts`, `rose-pine.ts`, `dracula.ts`).
+2. **Adding a New Language** (`packages/core/locales/`):
+   - Duplicate `en.json` to `tl.json` (Tagalog), `es.json` (Spanish), `ja.json` (Japanese), etc.
+3. **Adding a Custom Widget** (`packages/core/src/widgets/`):
+   - Implement the standard TypeScript `Widget` interface:
+   ```ts
+   export interface Widget {
+     id: string;
+     name: string;
+     category: 'ai' | 'vcs' | 'system' | 'custom';
+     render: (ctx: RenderContext) => FormattedBadge;
+   }
+   ```
+
+### 8.2 Developer Ergonomics & Tooling
+- **`pnpm dev:tui`**: Launches the Ink TUI dashboard with simulated AGY metadata for live development without needing Antigravity installed.
+- **`pnpm test:render`**: Simulates the hook runner against sample JSON payloads to preview ANSI output directly in the terminal.
+- **Automated CI**: GitHub Actions running `pnpm typecheck`, `pnpm test` (Vitest), and `pnpm lint` (Biome) on all Pull Requests.
 
 ---
 
 ## 9. Implementation Roadmap
 
-1. **Step 1: Core Foundation & Types**: Initialize TypeScript + `pnpm` project, config schema, and 3-tier AGY settings syncer.
-2. **Step 2: Fast Zero-Dependency Hook**: Implement TypeScript hook templates and bundle with `tsup` to `<15ms` standalone `.mjs` scripts.
-3. **Step 3: Commander.js CLI Subcommands**: Implement `preset`, `widget`, `theme`, `lang`, `doctor`, and `preview`.
-4. **Step 4: Ink / React TUI Dashboard**: Implement the interactive onboarding wizard and Jules-style split-panel dashboard with live preview.
-5. **Step 5: Testing, Cross-Platform Verification & Workshop Documentation**: Add automated unit tests, test on Linux/macOS/Windows, and write contributor guides for CS students.
+1. **Step 1: Monorepo Foundation & Core Package**: Initialize `pnpm-workspace.yaml`, setup `packages/core` (types, schemas, themes, locales, widget interfaces).
+2. **Step 2: Standalone Fast Hook**: Implement TypeScript hook templates in `packages/sline/src/hook/` and bundle with `tsup` to `<15ms` standalone `.mjs` scripts.
+3. **Step 3: Commander.js CLI Subcommands**: Implement `preset`, `widget`, `theme`, `lang`, `doctor`, and `preview` in `packages/sline/src/cli/`.
+4. **Step 4: Ink / React TUI Dashboard**: Implement the interactive onboarding wizard and Jules-style split-panel dashboard with live preview in `packages/sline/src/tui/`.
+5. **Step 5: Official Documentation Site (`packages/site`)**: Scaffold the documentation website using Astro Starlight, styled after `https://antigravity.google/docs`.
+6. **Step 6: Testing, CI/CD & Workshop Documentation**: Add automated unit tests, cross-platform verification, `CONTRIBUTING.md`, and `ARCHITECTURE.md`.
