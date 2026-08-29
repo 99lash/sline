@@ -1,0 +1,90 @@
+{
+  "widgets": {
+    "model_name": "Modelo:",
+    "model-name": "Modelo:",
+    "quota": "Disponible por hora:",
+    "quota_reset_countdown": "Reinicio por hora:",
+    "quota-reset-countdown": "Reinicio por hora:",
+    "quota_weekly": "Disponible semanal:",
+    "quota-weekly": "Disponible semanal:",
+    "quota_weekly_countdown": "Reinicio semanal:",
+    "quota-weekly-countdown": "Reinicio semanal:",
+    "context_used": "Contexto usado:",
+    "context-used": "Contexto usado:",
+    "token_count": "Tokens:",
+    "token-count": "Tokens:",
+    "git_branch": "Rama Git:",
+    "git-branch": "Rama Git:",
+    "vcs_dirty": "Estado:",
+    "vcs-dirty": "Estado:",
+    "vcs_type": "Tipo de VCS:",
+    "vcs-type": "Tipo de VCS:",
+    "memory_usage": "Memoria (RAM):",
+    "memory-usage": "Memoria (RAM):",
+    "agent_state": "Agente:",
+    "agent-state": "Agente:",
+    "agent_profile": "Perfil:",
+    "agent-profile": "Perfil:",
+    "sandbox_status": "Aislamiento:",
+    "sandbox-status": "Aislamiento:",
+    "tool_confirmation": "Esperando confirmación:",
+    "tool-confirmation": "Esperando confirmación:",
+    "pending_input": "Cola de entrada:",
+    "pending-input": "Cola de entrada:",
+    "background_tasks": "Segundo plano:",
+    "background-tasks": "Segundo plano:",
+    "subagents": "Subagentes:",
+    "artifacts": "Artefactos:",
+    "account_email": "Cuenta:",
+    "account-email": "Cuenta:",
+    "plan_tier": "Plan:",
+    "plan-tier": "Plan:",
+    "project_path": "Proyecto:",
+    "project-path": "Proyecto:",
+    "project_full_path": "Ruta completa:",
+    "project-full-path": "Ruta completa:",
+    "cli_version": "Versión de CLI:",
+    "cli-version": "Versión de CLI:",
+    "conversation_id": "ID de conversación:",
+    "conversation-id": "ID de conversación:",
+    "mode": "Modo:"
+  },
+  "values": {
+    "unknown": "Desconocido",
+    "none": "N/A",
+    "clean": "limpio",
+    "dirty": "modificado",
+    "no_vc": "Sin control de versiones",
+    "waiting": "esperando",
+    "all_clear": "todo listo",
+    "sandbox_off": "desactivado",
+    "sandbox_on_net": "activo (red)",
+    "sandbox_on_no_net": "activo (sin red)",
+    "default_profile": "Por defecto"
+  },
+  "vcs": {
+    "clean": "limpio",
+    "dirty": "modificado",
+    "noVcs": "Sin control de versiones"
+  },
+  "sandbox": {
+    "off": "desactivado",
+    "onNet": "activo (red)",
+    "onNoNet": "activo (sin red)"
+  },
+  "toolConfirm": {
+    "waiting": "esperando",
+    "allClear": "todo listo"
+  },
+  "common": {
+    "unknown": "Desconocido",
+    "na": "N/A",
+    "default": "Por defecto"
+  },
+  "messages": {
+    "shortcuts_help": "? para ver atajos",
+    "quota_exhausted": "Cuota agotada",
+    "connected": "Conectado",
+    "disconnected": "Desconectado"
+  }
+}

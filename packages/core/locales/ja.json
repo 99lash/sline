@@ -1,0 +1,90 @@
+{
+  "widgets": {
+    "model_name": "モデル:",
+    "model-name": "モデル:",
+    "quota": "時間残量:",
+    "quota_reset_countdown": "時間リセット:",
+    "quota-reset-countdown": "時間リセット:",
+    "quota_weekly": "週間残量:",
+    "quota-weekly": "週間残量:",
+    "quota_weekly_countdown": "週間リセット:",
+    "quota-weekly-countdown": "週間リセット:",
+    "context_used": "コンテキスト使用:",
+    "context-used": "コンテキスト使用:",
+    "token_count": "トークン:",
+    "token-count": "トークン:",
+    "git_branch": "Gitブランチ:",
+    "git-branch": "Gitブランチ:",
+    "vcs_dirty": "作業領域:",
+    "vcs-dirty": "作業領域:",
+    "vcs_type": "VCS種別:",
+    "vcs-type": "VCS種別:",
+    "memory_usage": "メモリ:",
+    "memory-usage": "メモリ:",
+    "agent_state": "状態:",
+    "agent-state": "状態:",
+    "agent_profile": "プロファイル:",
+    "agent-profile": "プロファイル:",
+    "sandbox_status": "サンドボックス:",
+    "sandbox-status": "サンドボックス:",
+    "tool_confirmation": "ご承認待ち:",
+    "tool-confirmation": "ご承認待ち:",
+    "pending_input": "入力キュー:",
+    "pending-input": "入力キュー:",
+    "background_tasks": "BGタスク:",
+    "background-tasks": "BGタスク:",
+    "subagents": "サブ代理:",
+    "artifacts": "成果物:",
+    "account_email": "アカウント:",
+    "account-email": "アカウント:",
+    "plan_tier": "プラン:",
+    "plan-tier": "プラン:",
+    "project_path": "プロジェクト:",
+    "project-path": "プロジェクト:",
+    "project_full_path": "パス:",
+    "project-full-path": "パス:",
+    "cli_version": "CLI版:",
+    "cli-version": "CLI版:",
+    "conversation_id": "会話ID:",
+    "conversation-id": "会話ID:",
+    "mode": "モード:"
+  },
+  "values": {
+    "unknown": "不明",
+    "none": "なし",
+    "clean": "クリーン",
+    "dirty": "変更あり",
+    "no_vc": "バージョン管理なし",
+    "waiting": "待機中",
+    "all_clear": "すべて完了",
+    "sandbox_off": "オフ",
+    "sandbox_on_net": "オン（ネット）",
+    "sandbox_on_no_net": "オン（オフライン）",
+    "default_profile": "デフォルト"
+  },
+  "vcs": {
+    "clean": "クリーン",
+    "dirty": "変更あり",
+    "noVcs": "バージョン管理なし"
+  },
+  "sandbox": {
+    "off": "オフ",
+    "onNet": "オン（ネット）",
+    "onNoNet": "オン（オフライン）"
+  },
+  "toolConfirm": {
+    "waiting": "待機中",
+    "allClear": "すべて完了"
+  },
+  "common": {
+    "unknown": "不明",
+    "na": "なし",
+    "default": "デフォルト"
+  },
+  "messages": {
+    "shortcuts_help": "? ショートカット",
+    "quota_exhausted": "利用枠終了",
+    "connected": "接続済み",
+    "disconnected": "切断"
+  }
+}
