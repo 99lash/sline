@@ -1,0 +1,20 @@
+{
+  "statusLine": {
+    "enabled": true,
+    "type": "command",
+    "command": "node /tmp/sline-tier5-stress-EGnMT9/.gemini/antigravity-cli/hooks/sline-render.mjs"
+  },
+  "ui": {
+    "language": "en",
+    "footer": {
+      "items": [
+        "model-name",
+        "quota",
+        "context-used",
+        "git-branch",
+        "vcs-dirty",
+        "memory-usage"
+      ]
+    }
+  }
+}

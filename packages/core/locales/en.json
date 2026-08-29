@@ -1,0 +1,90 @@
+{
+  "widgets": {
+    "model_name": "Model:",
+    "model-name": "Model:",
+    "quota": "Hourly Available:",
+    "quota_reset_countdown": "Hourly Reset:",
+    "quota-reset-countdown": "Hourly Reset:",
+    "quota_weekly": "Weekly Available:",
+    "quota-weekly": "Weekly Available:",
+    "quota_weekly_countdown": "Weekly Reset:",
+    "quota-weekly-countdown": "Weekly Reset:",
+    "context_used": "Context Used:",
+    "context-used": "Context Used:",
+    "token_count": "Tokens:",
+    "token-count": "Tokens:",
+    "git_branch": "Git:",
+    "git-branch": "Git:",
+    "vcs_dirty": "Status:",
+    "vcs-dirty": "Status:",
+    "vcs_type": "VCS:",
+    "vcs-type": "VCS:",
+    "memory_usage": "RAM:",
+    "memory-usage": "RAM:",
+    "agent_state": "Agent:",
+    "agent-state": "Agent:",
+    "agent_profile": "Profile:",
+    "agent-profile": "Profile:",
+    "sandbox_status": "Sandbox:",
+    "sandbox-status": "Sandbox:",
+    "tool_confirmation": "Awaiting You:",
+    "tool-confirmation": "Awaiting You:",
+    "pending_input": "Queue:",
+    "pending-input": "Queue:",
+    "background_tasks": "BG:",
+    "background-tasks": "BG:",
+    "subagents": "Subagents:",
+    "artifacts": "Cumulative Outputs:",
+    "account_email": "Account:",
+    "account-email": "Account:",
+    "plan_tier": "Plan:",
+    "plan-tier": "Plan:",
+    "project_path": "Project:",
+    "project-path": "Project:",
+    "project_full_path": "Project Path:",
+    "project-full-path": "Project Path:",
+    "cli_version": "CLI:",
+    "cli-version": "CLI:",
+    "conversation_id": "Conv:",
+    "conversation-id": "Conv:",
+    "mode": "Mode:"
+  },
+  "values": {
+    "unknown": "Unknown",
+    "none": "N/A",
+    "clean": "clean",
+    "dirty": "dirty",
+    "no_vc": "No VC",
+    "waiting": "waiting",
+    "all_clear": "all clear",
+    "sandbox_off": "off",
+    "sandbox_on_net": "on (net)",
+    "sandbox_on_no_net": "on (no-net)",
+    "default_profile": "Default"
+  },
+  "vcs": {
+    "clean": "clean",
+    "dirty": "dirty",
+    "noVcs": "No VC"
+  },
+  "sandbox": {
+    "off": "off",
+    "onNet": "on (net)",
+    "onNoNet": "on (no-net)"
+  },
+  "toolConfirm": {
+    "waiting": "waiting",
+    "allClear": "all clear"
+  },
+  "common": {
+    "unknown": "Unknown",
+    "na": "N/A",
+    "default": "Default"
+  },
+  "messages": {
+    "shortcuts_help": "? for shortcuts",
+    "quota_exhausted": "Quota Exhausted",
+    "connected": "Connected",
+    "disconnected": "Disconnected"
+  }
+}

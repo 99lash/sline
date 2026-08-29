@@ -1,0 +1,83 @@
+import type { WidgetDefinition, WidgetContext, WidgetRenderResult } from '../../types/widget.js';
+import { ANSI_BOLD, ANSI_RESET, getPercentageColor, getPercentageColorHex } from '../../themes/grading.js';
+import { hexToAnsiFg } from '../../formatters/ansi.js';
+
+export function formatTokens(num?: number): string {
+  if (!num || isNaN(num)) return '0';
+  if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+  if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+  return num.toString();
+}
+
+export function extractContextInfo(context: WidgetContext) {
+  const cw = context.meta?.context_window;
+  const metrics = context.metrics;
+  const totalInput = cw?.total_input_tokens ?? metrics?.inputTokens ?? 0;
+  const contextSize = cw?.context_window_size ?? metrics?.contextWindowSize ?? 1048576;
+  let usedPct = cw?.used_percentage ?? metrics?.contextUsedPercentage ?? 0;
+  if (!usedPct && contextSize > 0 && totalInput > 0) {
+    usedPct = (totalInput / contextSize) * 100;
+  }
+  const remainingPct = Math.max(0, 100 - usedPct);
+  return { totalInput, contextSize, usedPct, remainingPct };
+}
+
+export const contextUsedWidget: WidgetDefinition = {
+  id: 'context-used',
+  displayName: 'Context Used',
+  description: 'Session context window consumption percentage',
+  category: 'context',
+  defaultEnabled: true,
+  render: (context: WidgetContext): WidgetRenderResult => {
+    const { usedPct, remainingPct } = extractContextInfo(context);
+    const label = context.t('widgets.context-used', 'Context Used:');
+    const value = `${usedPct.toFixed(1)}%`;
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
+    const color = getPercentageColor(remainingPct, context.theme);
+    const colorHex = getPercentageColorHex(remainingPct, context.theme.palette);
+
+    const rawText = `${label} ${value}`;
+    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+
+    return {
+      id: 'context-used',
+      rawText,
+      formattedText,
+      label,
+      value,
+      color: colorHex,
+      isEmpty: false,
+    };
+  },
+};
+
+export const tokenCountWidget: WidgetDefinition = {
+  id: 'token-count',
+  displayName: 'Token Count',
+  description: 'Ratio of consumed input tokens to total context window size',
+  category: 'context',
+  defaultEnabled: false,
+  render: (context: WidgetContext): WidgetRenderResult => {
+    const { totalInput, contextSize, remainingPct } = extractContextInfo(context);
+    const label = context.t('widgets.token-count', 'Tokens:');
+    const inputFmt = formatTokens(totalInput);
+    const sizeFmt = formatTokens(contextSize);
+    const value = `${inputFmt} / ${sizeFmt}`;
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
+    const color = getPercentageColor(remainingPct, context.theme);
+    const colorHex = getPercentageColorHex(remainingPct, context.theme.palette);
+
+    const rawText = `${label} ${value}`;
+    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${inputFmt}${ANSI_RESET} / ${sizeFmt}`;
+
+    return {
+      id: 'token-count',
+      rawText,
+      formattedText,
+      label,
+      value,
+      color: colorHex,
+      isEmpty: false,
+    };
+  },
+};
