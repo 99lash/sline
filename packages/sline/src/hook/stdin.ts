@@ -82,6 +82,11 @@ export async function readStdinAsync(options: ReadStdinOptions = {}): Promise<Ag
 
 /**
  * Synchronously reads stdin with fallback.
+ *
+ * **Note:** The `timeoutMs` parameter only short-circuits when set to `0`
+ * (returns immediately with empty result). It does NOT enforce a real timeout
+ * — the read will block until EOF on fd 0. For time-bounded reads, use
+ * `readStdinAsync()` instead.
  */
 export function readStdinSync(timeoutMs: number = 50): AgenticSessionMeta {
   if (process.stdin.isTTY || timeoutMs === 0) {
