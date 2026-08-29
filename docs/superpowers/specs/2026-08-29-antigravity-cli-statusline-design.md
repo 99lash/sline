@@ -310,28 +310,8 @@ Whenever settings or presets are applied, `sline` updates:
 
 ## 8. Open-Source & Student Contribution Architecture
 
-To make `sline` an engaging open-source project for students in the 2027 CS Workshop ("Seminars & Workshops in IT Trends"):
-
-### 8.1 "Good First Issue" Extension Points
-1. **Adding a New Theme** (`packages/core/src/themes/`):
-   - Simply define a TrueColor palette object (e.g. `synthwave.ts`, `rose-pine.ts`, `dracula.ts`).
-2. **Adding a New Language** (`packages/core/locales/`):
-   - Duplicate `en.json` to `tl.json` (Tagalog), `es.json` (Spanish), `ja.json` (Japanese), etc.
-3. **Adding a Custom Widget** (`packages/core/src/widgets/`):
-   - Implement the standard TypeScript `Widget` interface:
-   ```ts
-   export interface Widget {
-     id: string;
-     name: string;
-     category: 'ai' | 'vcs' | 'system' | 'custom';
-     render: (ctx: RenderContext) => FormattedBadge;
-   }
-   ```
-
-### 8.2 Developer Ergonomics & Tooling
-- **`pnpm dev:tui`**: Launches the Ink TUI dashboard with simulated AGY metadata for live development without needing Antigravity installed.
-- **`pnpm test:render`**: Simulates the hook runner against sample JSON payloads to preview ANSI output directly in the terminal.
-- **Automated CI**: GitHub Actions running `pnpm typecheck`, `pnpm test` (Vitest), and `pnpm lint` (Biome) on all Pull Requests.
+The contribution guidelines, student workshop setup ("Seminars & Workshops in IT Trends 2027"), good first issues, mock developer tooling (`pnpm dev:tui`, `pnpm test:render`), and CI workflows are detailed in the dedicated specification document:
+👉 [**Open-Source Contribution & Student Workshop Specification**](2026-08-29-sline-open-source-contribution-spec.md)
 
 ---
 
