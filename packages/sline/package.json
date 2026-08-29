@@ -1,0 +1,51 @@
+{
+  "name": "sline",
+  "version": "1.0.0",
+  "description": "Next-Gen CLI Statusline & Quota Manager for Agentic AI Terminals",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "sline": "./dist/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./hook": {
+      "types": "./dist/hook/index.d.ts",
+      "import": "./dist/hook/index.js"
+    },
+    "./render": "./dist/sline-render.mjs",
+    "./scraper": "./dist/fetch-local-quota.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:render": "node dist/sline-render.mjs",
+    "dev:tui": "node dist/index.js dashboard",
+    "clean": "rimraf dist"
+  },
+  "dependencies": {
+    "@sline/core": "workspace:*",
+    "commander": "^15.0.0",
+    "ink": "^7.1.1",
+    "react": "^19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.2.18",
+    "rimraf": "^6.0.1",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.5"
+  }
+}

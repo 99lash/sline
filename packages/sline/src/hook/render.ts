@@ -1,0 +1,395 @@
+import {
+  loadConfig,
+  smartWrap,
+  defaultWidgetRegistry,
+  defaultThemeRegistry,
+  createTranslator,
+  getSeparator,
+  resolveModelQuota,
+  resolveWeeklyQuota,
+  type AgenticSessionMeta,
+  type RenderContext,
+  type SlineConfig,
+  type WidgetContext,
+  type QuotaCacheData
+} from '@sline/core';
+import { readStdinAsync } from './stdin.js';
+import {
+  readQuotaCache,
+  readContextCache,
+  writeContextCache,
+  readAccountCache,
+  writeAccountCache
+} from './cache.js';
+import { getGitStatus } from './git.js';
+import { getCliMemoryMB } from './memory.js';
+import { triggerQuotaUpdateIfNeeded } from './scraper.js';
+
+/**
+ * Resolves fallback model name from meta or defaults to 'Gemini 3.5 Flash (High)'.
+ */
+function resolveModelName(meta?: AgenticSessionMeta): string {
+  if (!meta) return 'Gemini 3.5 Flash (High)';
+  const rawModel: unknown = (meta as Record<string, unknown>).model;
+  if (typeof rawModel === 'string' && rawModel.trim().length > 0) {
+    return rawModel;
+  }
+  if (rawModel && typeof rawModel === 'object') {
+    const rec = rawModel as Record<string, unknown>;
+    for (const key of ['display_name', 'displayName', 'name', 'id']) {
+      const val = rec[key];
+      if (typeof val === 'string' && val.trim().length > 0) {
+        return val;
+      }
+    }
+  }
+  return 'Gemini 3.5 Flash (High)';
+}
+
+/**
+ * Main hook rendering execution loop (<15ms budget).
+ */
+export async function renderHook(metaOverride?: AgenticSessionMeta, configOverride?: SlineConfig): Promise<string> {
+  if (process.env.DISABLE_QUOTA_HOOK === '1') {
+    return '';
+  }
+
+  let meta: AgenticSessionMeta = metaOverride || {};
+  let fallbackModel = 'Gemini 3.5 Flash (High)';
+
+  try {
+    if (!metaOverride) {
+      meta = await readStdinAsync({ timeoutMs: 50 });
+    }
+
+    fallbackModel = resolveModelName(meta);
+
+    const config: SlineConfig = configOverride || loadConfig();
+    const termWidth = Math.max(20, meta?.terminal_width || process.stdout.columns || 80);
+
+    // Fallback shortcut prompt if widgets are missing or empty
+    if (!config || !Array.isArray(config.widgets) || config.widgets.length === 0) {
+      return `? for shortcuts | ${fallbackModel}`;
+    }
+
+    // Read cache and trigger background refresh if needed
+    const cache: QuotaCacheData | null = readQuotaCache();
+    triggerQuotaUpdateIfNeeded(cache);
+
+    const lang = config.language || 'en';
+    const theme = defaultThemeRegistry.getOrDefault(config.theme);
+    const t = createTranslator(lang);
+
+    const convId = (meta?.conversation_id || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
+    const projectPath = meta?.project?.path || process.cwd();
+
+    // Fast metric resolutions
+    const quotaInfo = resolveModelQuota(fallbackModel, cache);
+    const weeklyInfo = resolveWeeklyQuota(fallbackModel, cache);
+    const gitInfo = getGitStatus(projectPath, lang);
+    const memMb = getCliMemoryMB();
+
+    // Context token calculations and persistent session cache
+    const ctxWindow = meta?.context_window || {};
+    let totalInput = ctxWindow.total_input_tokens || 0;
+    let totalOutput = ctxWindow.total_output_tokens || 0;
+    let usedPct = ctxWindow.used_percentage || 0;
+    let contextSize = ctxWindow.context_window_size || 1048576;
+
+    if (totalInput === 0 && totalOutput === 0 && usedPct === 0) {
+      const cachedCtx = readContextCache(convId);
+      if (cachedCtx) {
+        totalInput = cachedCtx.total_input_tokens;
+        totalOutput = cachedCtx.total_output_tokens;
+        usedPct = cachedCtx.used_percentage;
+        contextSize = cachedCtx.context_window_size || contextSize;
+      }
+    } else {
+      writeContextCache(convId, {
+        total_input_tokens: totalInput,
+        total_output_tokens: totalOutput,
+        used_percentage: usedPct,
+        context_window_size: contextSize
+      });
+    }
+
+    // Account metadata
+    const cachedAccount = readAccountCache();
+    if (meta?.account?.email || meta?.account?.plan_tier) {
+      writeAccountCache({
+        email: meta.account.email || cachedAccount.email,
+        planTier: meta.account.plan_tier || cachedAccount.planTier
+      });
+    }
+
+    const email = cache?.email || meta?.account?.email || cachedAccount.email || 'developer@example.com';
+    const planTier = cache?.planTier || meta?.account?.plan_tier || cachedAccount.planTier || 'Pro';
+
+    // Agent metrics resolution
+    const pendingCount = typeof meta?.pending_input_count === 'number'
+      ? meta.pending_input_count
+      : (typeof meta?.pending_input === 'number'
+          ? meta.pending_input
+          : (typeof meta?.pending_inputs === 'number' ? meta.pending_inputs : 0));
+
+    const bgTasksCount = typeof meta?.background_tasks_count === 'number'
+      ? meta.background_tasks_count
+      : (typeof meta?.background_tasks === 'number'
+          ? meta.background_tasks
+          : (Array.isArray(meta?.background_tasks)
+              ? meta.background_tasks.length
+              : (typeof meta?.background_jobs === 'number' ? meta.background_jobs : 0)));
+
+    const subagentsCount = typeof meta?.subagents_count === 'number'
+      ? meta.subagents_count
+      : (typeof meta?.active_subagents === 'number'
+          ? meta.active_subagents
+          : (typeof meta?.subagents === 'number'
+              ? meta.subagents
+              : (Array.isArray(meta?.subagents)
+                  ? meta.subagents.filter(s => s && s.status !== 'completed' && s.status !== 'failed').length
+                  : 0)));
+
+    const artifactsCount = typeof meta?.artifacts_count === 'number'
+      ? meta.artifacts_count
+      : (typeof meta?.artifact_count === 'number'
+          ? meta.artifact_count
+          : (typeof meta?.artifacts === 'number'
+              ? meta.artifacts
+              : (Array.isArray(meta?.artifacts) ? meta.artifacts.length : 0)));
+
+    const agentState = (meta?.agent_state as any) || 'idle';
+    const agentProfile = typeof meta?.agent === 'string'
+      ? meta.agent
+      : (meta?.agent?.name || meta?.agent?.display_name || meta?.agent?.profile || 'Default');
+
+    const sandboxStatus = typeof meta?.sandbox === 'string'
+      ? meta.sandbox
+      : (meta?.sandbox?.enabled ? (meta?.sandbox?.allow_network ? 'on (net)' : 'on (no-net)') : 'off');
+
+    const mode = (meta?.mode as any) || (meta?.cycle_mode as any) || 'Default';
+
+    const systemMetrics = {
+      rssMemoryMB: memMb,
+      processRssBytes: memMb * 1024 * 1024,
+      processRssMb: memMb,
+      gitBranch: gitInfo.branch,
+      gitDirty: gitInfo.dirty,
+      cliVersion: meta?.version || '1.0.0',
+      conversationId: convId.slice(0, 8),
+      projectPath,
+      projectFullPath: projectPath,
+      pendingInputCount: pendingCount,
+      backgroundTasksCount: bgTasksCount,
+      subagentsCount: subagentsCount,
+      artifactsCount: artifactsCount
+    };
+
+    const renderContext: RenderContext = {
+      meta,
+      quotaCache: cache,
+      systemMetrics,
+      model: { displayName: fallbackModel, name: fallbackModel, display_name: fallbackModel },
+      quota: {
+        availablePercentage: quotaInfo.remaining_percentage,
+        resetCountdownHuman: quotaInfo.refreshes_in,
+        weeklyPercentageGemini: weeklyInfo.remaining_percentage,
+        weeklyPercentage3p: weeklyInfo.remaining_percentage,
+        weeklyResetCountdownHuman: weeklyInfo.refreshes_in,
+        planTier,
+        accountEmail: email
+      },
+      metrics: {
+        contextUsedPercentage: usedPct,
+        inputTokens: totalInput,
+        outputTokens: totalOutput,
+        totalTokens: totalInput + totalOutput,
+        contextWindowSize: contextSize
+      },
+      git: gitInfo,
+      agent: {
+        state: agentState,
+        profile: agentProfile,
+        sandbox: sandboxStatus as any,
+        toolConfirmationPending: Boolean(meta?.tool_confirmation_pending),
+        pendingInputsCount: pendingCount,
+        backgroundTasksCount: bgTasksCount,
+        subagentsCount: subagentsCount,
+        artifactsCount: artifactsCount,
+        mode
+      },
+      system: systemMetrics,
+      config,
+      terminalWidth: termWidth
+    };
+
+    // Render active widgets
+    const badges: string[] = [];
+    for (const widgetCfg of config.widgets) {
+      if (!widgetCfg.enabled) continue;
+
+      if (widgetCfg.id === 'n' || widgetCfg.id === 'newline') {
+        badges.push('newline');
+        continue;
+      }
+
+      const widgetContext: WidgetContext = {
+        ...renderContext,
+        widgetConfig: widgetCfg,
+        language: lang,
+        t,
+        theme
+      };
+
+      const rendered = defaultWidgetRegistry.renderWidget(widgetCfg.id, widgetContext, widgetCfg);
+      const res = rendered instanceof Promise ? await rendered : rendered;
+      if (res && !res.isEmpty && res.formattedText) {
+        badges.push(res.formattedText);
+      }
+    }
+
+    if (badges.length === 0) {
+      return `? for shortcuts | ${fallbackModel}`;
+    }
+
+    const sepDef = getSeparator(config.separator);
+    const sepStr = sepDef ? sepDef.left : ' │ ';
+
+    const wrappedLines = smartWrap(badges, {
+      termWidth,
+      separator: sepStr,
+      mode: config.wrapping?.mode || 'smart-wrap'
+    });
+
+    return wrappedLines.join('\n');
+  } catch (_err) {
+    return `? for shortcuts | ${fallbackModel}`;
+  }
+}
+
+/**
+ * Convenience alias for rendering statusline with explicit config and metadata.
+ */
+export async function renderStatusline(config?: SlineConfig, meta?: AgenticSessionMeta): Promise<string> {
+  return renderHook(meta, config);
+}
+
+/**
+ * Synchronous statusline rendering helper for fast preview.
+ */
+export function renderStatuslineSync(config: SlineConfig, meta?: AgenticSessionMeta): string {
+  const fallbackModel = resolveModelName(meta);
+  try {
+    const lang = config.language || 'en';
+    const theme = defaultThemeRegistry.getOrDefault(config.theme);
+    const t = createTranslator(lang);
+    const termWidth = Math.max(20, meta?.terminal_width || 80);
+
+    const systemMetrics = {
+      rssMemoryMB: 128,
+      processRssBytes: 128 * 1024 * 1024,
+      processRssMb: 128,
+      gitBranch: 'main',
+      gitDirty: false,
+      cliVersion: '1.0.0',
+      conversationId: 'mock1234',
+      projectPath: process.cwd(),
+      projectFullPath: process.cwd(),
+      pendingInputCount: 0,
+      backgroundTasksCount: 0,
+      subagentsCount: 0,
+      artifactsCount: 0
+    };
+
+    const renderContext: RenderContext = {
+      meta: meta || {},
+      quotaCache: null,
+      systemMetrics,
+      model: { displayName: fallbackModel, name: fallbackModel, display_name: fallbackModel },
+      quota: {
+        availablePercentage: 86,
+        resetCountdownHuman: '2h 15m',
+        weeklyPercentageGemini: 92,
+        weeklyPercentage3p: 90,
+        weeklyResetCountdownHuman: '5d 12h',
+        planTier: 'Pro',
+        accountEmail: 'developer@example.com'
+      },
+      metrics: {
+        contextUsedPercentage: 42,
+        inputTokens: 12000,
+        outputTokens: 4500,
+        totalTokens: 16500,
+        contextWindowSize: 1048576
+      },
+      git: { branch: 'main', dirty: false, vcsType: 'git' },
+      agent: {
+        state: 'working',
+        profile: 'Default',
+        sandbox: 'off',
+        toolConfirmationPending: false,
+        pendingInputsCount: 0,
+        backgroundTasksCount: 0,
+        subagentsCount: 0,
+        artifactsCount: 0,
+        mode: 'Default'
+      },
+      system: systemMetrics,
+      config,
+      terminalWidth: termWidth
+    };
+
+    const badges: string[] = [];
+    for (const widgetCfg of config.widgets) {
+      if (!widgetCfg.enabled) continue;
+      if (widgetCfg.id === 'n' || widgetCfg.id === 'newline') {
+        badges.push('newline');
+        continue;
+      }
+      const widgetContext: WidgetContext = {
+        ...renderContext,
+        widgetConfig: widgetCfg,
+        language: lang,
+        t,
+        theme
+      };
+      const rendered = defaultWidgetRegistry.renderWidget(widgetCfg.id, widgetContext, widgetCfg);
+      if (rendered && !(rendered instanceof Promise) && !rendered.isEmpty && rendered.formattedText) {
+        badges.push(rendered.formattedText);
+      }
+    }
+
+    if (badges.length === 0) return `? for shortcuts | ${fallbackModel}`;
+
+    const sepDef = getSeparator(config.separator);
+    const sepStr = sepDef ? sepDef.left : ' │ ';
+    const wrappedLines = smartWrap(badges, {
+      termWidth,
+      separator: sepStr,
+      mode: config.wrapping?.mode || 'smart-wrap'
+    });
+    return wrappedLines.join('\n');
+  } catch {
+    return `? for shortcuts | ${fallbackModel}`;
+  }
+}
+
+/**
+ * CLI execution entry point for standalone hook script.
+ */
+export async function main() {
+  try {
+    const output = await renderHook();
+    if (output) {
+      console.log(output);
+    }
+  } catch {
+    console.log('? for shortcuts | Gemini 3.5 Flash (High)');
+  }
+  process.exit(0);
+}
+
+// Auto-run when executed as script
+if (process.argv[1] && process.argv[1].endsWith('sline-render.mjs')) {
+  main();
+}
