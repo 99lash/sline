@@ -58,13 +58,15 @@
 ```mermaid
 graph TD
     subgraph "User Interaction Layer"
-        UserCLI["Terminal Commands (agy-statusline set, init, doctor)"]
+        UserCLI["Terminal Commands (sline preset, widget, doctor)"]
         UserTUI["Interactive TUI Dashboard (Ink / React)"]
+        InSessionEscape["In-Session Shell Escape: !sline (0-Token Local Execution)"]
+        InSessionSkill["In-Session Slash Command: /sline (Skill Auto-Complete Trigger)"]
     end
 
     subgraph "Core Engine (src/core/)"
         CLIParser["Commander.js CLI Router"]
-        ConfigManager["Config Manager (~/.config/agy-statusline/config.json)"]
+        ConfigManager["Config Manager (~/.config/sline/config.json)"]
         PresetManager["Preset Manager (Local Presets + Export/Import)"]
         I18nEngine["i18n Localization Engine (en, zh-tw, ja, tl, es)"]
         WidgetEngine["Widget Definitions & Custom Command Runner"]
@@ -141,29 +143,37 @@ Running `agy-statusline` (or `agy-statusline dashboard`):
   [Space] Toggle  [Shift+↑/↓] Reorder  [Tab] Switch Pane  [P] Presets  [S] Save  [Q] Quit
 ```
 
-### 4.3 Single Command CLI (`gh` Style)
+### 4.3 In-Session AGY Execution (Zero-Token vs Chat Trigger)
+Users working inside an active Antigravity CLI session can manage their statusline without switching terminal tabs:
+1. **Zero-Token Native Shell Escape (`!sline`)**:
+   - Typing `!sline` directly inside the `agy` prompt uses the CLI's native shell escape.
+   - It intercepts the input locally, launches the interactive `sline` TUI, and consumes **0 AI tokens**.
+2. **Auto-Complete Slash Command (`/sline`)**:
+   - `sline` automatically registers a lightweight skill (`~/.gemini/config/skills/sline/SKILL.md`) enabling `/sline` to auto-complete in the AGY slash command picker for users who prefer typing `/`.
+
+### 4.4 Single Command CLI (`gh` Style)
 For rapid automation, dotfiles scripting, and quick toggles:
 ```bash
 # Preset Management
-agy-statusline preset list
-agy-statusline preset use cyberpunk
-agy-statusline preset create my-preset
-agy-statusline preset export cyberpunk -o ./cyberpunk.json
-agy-statusline preset import ./my-preset.json
+sline preset list
+sline preset use cyberpunk
+sline preset create my-preset
+sline preset export cyberpunk -o ./cyberpunk.json
+sline preset import ./my-preset.json
 
 # Widget Management
-agy-statusline widget list
-agy-statusline widget enable git-branch quota memory-usage
-agy-statusline widget disable artifacts
-agy-statusline widget reorder model-name quota git-branch
+sline widget list
+sline widget enable git-branch quota memory-usage
+sline widget disable artifacts
+sline widget reorder model-name quota git-branch
 
 # Quick Theme & Language Switching
-agy-statusline theme catppuccin-mocha
-agy-statusline lang zh-tw
+sline theme catppuccin-mocha
+sline lang zh-tw
 
 # System Health & Doctor
-agy-statusline doctor
-agy-statusline preview
+sline doctor
+sline preview
 ```
 
 ---
