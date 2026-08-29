@@ -1,0 +1,90 @@
+{
+  "widgets": {
+    "model_name": "模型:",
+    "model-name": "模型:",
+    "quota": "小時可用:",
+    "quota_reset_countdown": "小時倒數:",
+    "quota-reset-countdown": "小時倒數:",
+    "quota_weekly": "每週可用:",
+    "quota-weekly": "每週可用:",
+    "quota_weekly_countdown": "每週倒數:",
+    "quota-weekly-countdown": "每週倒數:",
+    "context_used": "脈絡用量:",
+    "context-used": "脈絡用量:",
+    "token_count": "權杖數:",
+    "token-count": "權杖數:",
+    "git_branch": "Git:",
+    "git-branch": "Git:",
+    "vcs_dirty": "工作區狀態:",
+    "vcs-dirty": "工作區狀態:",
+    "vcs_type": "VCS類型:",
+    "vcs-type": "VCS類型:",
+    "memory_usage": "記憶體:",
+    "memory-usage": "記憶體:",
+    "agent_state": "代理狀態:",
+    "agent-state": "代理狀態:",
+    "agent_profile": "代理角色:",
+    "agent-profile": "代理角色:",
+    "sandbox_status": "沙盒狀態:",
+    "sandbox-status": "沙盒狀態:",
+    "tool_confirmation": "工具待確認:",
+    "tool-confirmation": "工具待確認:",
+    "pending_input": "待處理輸入:",
+    "pending-input": "待處理輸入:",
+    "background_tasks": "背景任務:",
+    "background-tasks": "背景任務:",
+    "subagents": "子代理:",
+    "artifacts": "工件數:",
+    "account_email": "帳號:",
+    "account-email": "帳號:",
+    "plan_tier": "訂閱方案:",
+    "plan-tier": "訂閱方案:",
+    "project_path": "專案:",
+    "project-path": "專案:",
+    "project_full_path": "完整路徑:",
+    "project-full-path": "完整路徑:",
+    "cli_version": "CLI版本:",
+    "cli-version": "CLI版本:",
+    "conversation_id": "對話ID:",
+    "conversation-id": "對話ID:",
+    "mode": "模式:"
+  },
+  "values": {
+    "unknown": "未知",
+    "none": "無",
+    "clean": "乾淨",
+    "dirty": "有變更",
+    "no_vc": "無版本控制",
+    "waiting": "在等你",
+    "all_clear": "都好了",
+    "sandbox_off": "關閉",
+    "sandbox_on_net": "啟用（聯網）",
+    "sandbox_on_no_net": "啟用（離線）",
+    "default_profile": "預設"
+  },
+  "vcs": {
+    "clean": "乾淨",
+    "dirty": "有變更",
+    "noVcs": "無版本控制"
+  },
+  "sandbox": {
+    "off": "關閉",
+    "onNet": "啟用（聯網）",
+    "onNoNet": "啟用（離線）"
+  },
+  "toolConfirm": {
+    "waiting": "在等你",
+    "allClear": "都好了"
+  },
+  "common": {
+    "unknown": "未知",
+    "na": "無",
+    "default": "預設"
+  },
+  "messages": {
+    "shortcuts_help": "? 查看快捷鍵",
+    "quota_exhausted": "額度已用盡",
+    "connected": "已連線",
+    "disconnected": "已中斷連線"
+  }
+}
