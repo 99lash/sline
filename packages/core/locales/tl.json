@@ -1,0 +1,90 @@
+{
+  "widgets": {
+    "model_name": "Modelo:",
+    "model-name": "Modelo:",
+    "quota": "Oras-oras na Magagamit:",
+    "quota_reset_countdown": "Oras-oras na Pag-reset:",
+    "quota-reset-countdown": "Oras-oras na Pag-reset:",
+    "quota_weekly": "Lingguhang Magagamit:",
+    "quota-weekly": "Lingguhang Magagamit:",
+    "quota_weekly_countdown": "Lingguhang Pag-reset:",
+    "quota-weekly-countdown": "Lingguhang Pag-reset:",
+    "context_used": "Ginamit na Konteksto:",
+    "context-used": "Ginamit na Konteksto:",
+    "token_count": "Mga Token:",
+    "token-count": "Mga Token:",
+    "git_branch": "Git Sangay:",
+    "git-branch": "Git Sangay:",
+    "vcs_dirty": "Katayuan ng Workspace:",
+    "vcs-dirty": "Katayuan ng Workspace:",
+    "vcs_type": "Uri ng VCS:",
+    "vcs-type": "Uri ng VCS:",
+    "memory_usage": "Memorya (RAM):",
+    "memory-usage": "Memorya (RAM):",
+    "agent_state": "Ahente:",
+    "agent-state": "Ahente:",
+    "agent_profile": "Profile:",
+    "agent-profile": "Profile:",
+    "sandbox_status": "Sandbox:",
+    "sandbox-status": "Sandbox:",
+    "tool_confirmation": "Naghihintay sa Iyo:",
+    "tool-confirmation": "Naghihintay sa Iyo:",
+    "pending_input": "Nakapilang Input:",
+    "pending-input": "Nakapilang Input:",
+    "background_tasks": "Mga Gawain sa Likod:",
+    "background-tasks": "Mga Gawain sa Likod:",
+    "subagents": "Mga Sub-ahente:",
+    "artifacts": "Mga Artifact:",
+    "account_email": "Account:",
+    "account-email": "Account:",
+    "plan_tier": "Plano:",
+    "plan-tier": "Plano:",
+    "project_path": "Proyekto:",
+    "project-path": "Proyekto:",
+    "project_full_path": "Buong Path:",
+    "project-full-path": "Buong Path:",
+    "cli_version": "Bersyon ng CLI:",
+    "cli-version": "Bersyon ng CLI:",
+    "conversation_id": "Usapan ID:",
+    "conversation-id": "Usapan ID:",
+    "mode": "Mode:"
+  },
+  "values": {
+    "unknown": "Hindi alam",
+    "none": "Wala",
+    "clean": "malinis",
+    "dirty": "may bago",
+    "no_vc": "Walang VC",
+    "waiting": "naghihintay",
+    "all_clear": "ayos na lahat",
+    "sandbox_off": "naka-off",
+    "sandbox_on_net": "naka-on (may net)",
+    "sandbox_on_no_net": "naka-on (walang net)",
+    "default_profile": "Default"
+  },
+  "vcs": {
+    "clean": "malinis",
+    "dirty": "may bago",
+    "noVcs": "Walang VC"
+  },
+  "sandbox": {
+    "off": "naka-off",
+    "onNet": "naka-on (may net)",
+    "onNoNet": "naka-on (walang net)"
+  },
+  "toolConfirm": {
+    "waiting": "naghihintay",
+    "allClear": "ayos na lahat"
+  },
+  "common": {
+    "unknown": "Hindi alam",
+    "na": "Wala",
+    "default": "Default"
+  },
+  "messages": {
+    "shortcuts_help": "? para sa mga shortcut",
+    "quota_exhausted": "Naubos na ang Quota",
+    "connected": "Konektado",
+    "disconnected": "Nadiskonekta"
+  }
+}
