@@ -61,7 +61,6 @@ graph TD
         UserCLI["Terminal Commands (sline preset, widget, doctor)"]
         UserTUI["Interactive TUI Dashboard (Ink / React)"]
         InSessionEscape["In-Session Shell Escape: !sline (0-Token Local Execution)"]
-        InSessionSkill["In-Session Slash Command: /sline (Skill Auto-Complete Trigger)"]
     end
 
     subgraph "Core Engine (src/core/)"
@@ -143,13 +142,12 @@ Running `agy-statusline` (or `agy-statusline dashboard`):
   [Space] Toggle  [Shift+↑/↓] Reorder  [Tab] Switch Pane  [P] Presets  [S] Save  [Q] Quit
 ```
 
-### 4.3 In-Session AGY Execution (Zero-Token vs Chat Trigger)
-Users working inside an active Antigravity CLI session can manage their statusline without switching terminal tabs:
-1. **Zero-Token Native Shell Escape (`!sline`)**:
-   - Typing `!sline` directly inside the `agy` prompt uses the CLI's native shell escape.
-   - It intercepts the input locally, launches the interactive `sline` TUI, and consumes **0 AI tokens**.
-2. **Auto-Complete Slash Command (`/sline`)**:
-   - `sline` automatically registers a lightweight skill (`~/.gemini/config/skills/sline/SKILL.md`) enabling `/sline` to auto-complete in the AGY slash command picker for users who prefer typing `/`.
+### 4.3 In-Session AGY Execution (100% Zero-Token via `!sline`)
+Users working inside an active Antigravity CLI session can manage their statusline without switching terminal tabs or wasting AI tokens:
+- **Zero-Token Native Shell Escape (`!sline`)**:
+  - Typing `!sline` directly inside the `agy` prompt invokes the CLI's native shell escape.
+  - It intercepts the input locally, suspends the chat prompt, launches the interactive `sline` TUI, and resumes upon exit.
+  - **Token Cost**: Exactly **0 AI tokens**.
 
 ### 4.4 Single Command CLI (`gh` Style)
 For rapid automation, dotfiles scripting, and quick toggles:
