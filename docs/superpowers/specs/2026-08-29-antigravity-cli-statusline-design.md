@@ -1,13 +1,15 @@
-# Antigravity CLI Statusline (`agy-statusline`) - Architecture & Design Specification
+# Agentic CLI Statusline (`agy-statusline`) - Architecture & Design Specification
 
 - **Date**: 2026-08-29
 - **Target Release / Educational Milestone**: CS Course / Workshop (Early 2027) & Open-Source Community
+- **Package Manager**: `pnpm`
+- **Supported AI Terminals**: Antigravity CLI (`agy`) [Primary], Claude Code [Adapter Ready]
 
 ---
 
 ## 1. Executive Summary & Goals
 
-`agy-statusline` is a standalone, developer-friendly Command-Line Interface (CLI) and Terminal User Interface (TUI) utility designed to configure, customize, and manage the Antigravity CLI (`agy`) statusline footer.
+`agy-statusline` is a standalone, developer-friendly Command-Line Interface (CLI) and Terminal User Interface (TUI) utility designed to configure, customize, and manage statusline footers for Agentic AI Terminals (starting with Google Antigravity CLI and architected with adapters for Claude Code).
 
 ### Key Objectives
 1. **Zero AI Token Waste**: Configuration, theming, and element management are handled entirely locally via interactive TUI or single CLI commands, eliminating the need to consume AI context window tokens.
@@ -16,15 +18,41 @@
    - **`gh-dash` / Jules CLI style**: Full-screen interactive TUI dashboard with live statusline preview, drag/reorder controls, and preset management.
 3. **Two-Tier High-Performance Architecture**:
    - **Management Tier**: Rich React / Ink + Commander.js application for interactive configuration.
-   - **Hook Execution Tier**: An ultra-lean, zero-dependency ES module hook deployed directly to Antigravity's hook directory (`~/.gemini/antigravity-cli/hooks/`), executing in `<15ms` on every keystroke/turn without loading heavy React/TUI dependencies.
+   - **Hook Execution Tier**: An ultra-lean, pre-compiled zero-dependency ES module hook deployed directly to Antigravity's hook directory (`~/.gemini/antigravity-cli/hooks/agy-statusline-render.mjs`), executing in `<15ms` on every keystroke/turn without loading heavy React/TUI dependencies.
 4. **Jules CLI Aesthetic + Antigravity Palette**:
    - Structured card panels, rounded borders, clear breadcrumbs, and Google DeepMind Antigravity signature neon accents (`#57caff`, `#5cdb6d`, `#ffd427`, `#ff7daf`).
-5. **Cross-Platform & Educational Ready**:
-   - Clean, modular TypeScript codebase designed for computer science students to easily read, extend, and contribute new widgets, themes, and translations.
+5. **Modular Adapter Pattern for Future AI Terminals**:
+   - Single package with `pnpm`, structured with a shared `src/core/` engine and modular terminal adapters (`src/adapters/antigravity/`, `src/adapters/claude/`).
+6. **Cross-Platform & Educational Ready**:
+   - Written in modern TypeScript, bundled with `tsup`/`esbuild`. Designed for computer science students to easily read, extend, and contribute new widgets, themes, and translations.
 
 ---
 
-## 2. High-Level Architecture
+## 2. Technical Rationales & Architectural Decisions
+
+### 2.1 Why TypeScript Source + Pre-bundled ES Module (`.mjs`) Hook?
+- **Development Experience**: Developers and CS students write 100% typed TypeScript in `src/hook/renderer.ts`.
+- **Zero Runtime Compilation Overhead**: Instead of running `tsx` or `ts-node` at runtime (which adds a 200–500ms compilation delay per keystroke), `tsup` bundles the hook into a standalone, tree-shaken `.mjs` file with 0 external npm dependencies during build/deployment.
+- **Sub-15ms Cold Start**: Antigravity executes `node ~/.gemini/antigravity-cli/hooks/agy-statusline-render.mjs` directly with native V8 speed.
+
+### 2.2 Why a Single Cross-Platform Node.js Hook vs `.sh` / `.ps1` Scripts?
+| Aspect | Old Approach (`.sh` + `.ps1`) | Our Architecture (Pre-bundled `.mjs`) |
+|---|---|---|
+| **Code Duplication** | Logic duplicated across Bash, awk, and PowerShell | Single unified TypeScript codebase |
+| **JSON Parsing** | Requires external `jq` on Linux/macOS; complex regex | Native `JSON.parse()` in V8 (`<0.5ms`) |
+| **Windows Performance** | `powershell.exe` cold start takes **500ms–1.5s** | Node.js process executes in **<15ms** |
+| **Windows Compatibility** | Fails if `sh.exe` / Git Bash is missing from PATH | 100% native across macOS, Linux, and Windows |
+| **Color & Glyphs** | Inconsistent 24-bit TrueColor support across shells | Standard ANSI TrueColor escape sequences |
+
+### 2.3 Why Single Package with Modular Adapters over Full Monorepo?
+- Avoids npm publishing and cross-package versioning overhead (e.g. publishing 4 separate packages).
+- Shared `src/core/` provides common TUI components, preset schemas, theme rendering, and i18n.
+- Terminal-specific settings (e.g., AGY 3-tier settings + `trusted_hooks.json` vs Claude Code `CLAUDE.md` / `config.json`) live inside isolated adapters under `src/adapters/`.
+- Can be seamlessly migrated to a `pnpm-workspace` multi-package monorepo in the future when multi-terminal support matures.
+
+---
+
+## 3. High-Level Architecture
 
 ```mermaid
 graph TD
@@ -33,12 +61,18 @@ graph TD
         UserTUI["Interactive TUI Dashboard (Ink / React)"]
     end
 
-    subgraph "Core Engine (Node.js / TypeScript)"
+    subgraph "Core Engine (src/core/)"
         CLIParser["Commander.js CLI Router"]
         ConfigManager["Config Manager (~/.config/agy-statusline/config.json)"]
         PresetManager["Preset Manager (Local Presets + Export/Import)"]
-        SyncEngine["AGY 3-Tier Settings & Trusted Hooks Syncer"]
         I18nEngine["i18n Localization Engine (en, zh-tw, ja, tl, es)"]
+        WidgetEngine["Widget Definitions & Custom Command Runner"]
+        ThemeEngine["TrueColor Theme & Powerline Glyphs Engine"]
+    end
+
+    subgraph "Terminal Adapters (src/adapters/)"
+        AGYAdapter["Antigravity Adapter (3-Tier Settings, Trusted Hooks, Quota Scraper)"]
+        ClaudeAdapter["Claude Code Adapter (Statusline Settings, Cost Adapter)"]
     end
 
     subgraph "Antigravity CLI Runtime Environment"
@@ -52,11 +86,12 @@ graph TD
     UserCLI --> CLIParser
     UserTUI --> ConfigManager
     CLIParser --> ConfigManager
-    ConfigManager --> SyncEngine
+    ConfigManager --> AGYAdapter
+    ConfigManager --> ClaudeAdapter
     PresetManager --> ConfigManager
-    SyncEngine --> AGYSettings
-    SyncEngine --> TrustedHooks
-    SyncEngine --> FastHook
+    AGYAdapter --> AGYSettings
+    AGYAdapter --> TrustedHooks
+    AGYAdapter --> FastHook
     
     FastHook -. reads .-> QuotaCache
     FastHook -. triggers if stale .-> BgQuotaWorker
@@ -65,9 +100,9 @@ graph TD
 
 ---
 
-## 3. User Flows & Experiences
+## 4. User Flows & Experiences
 
-### 3.1 First-Time User Experience (Onboarding Flow)
+### 4.1 First-Time User Experience (Onboarding Flow)
 When a user runs `agy-statusline` without prior setup:
 1. **Welcome Screen**: Clean Jules-style bordered card with Antigravity logo.
 2. **Language Selection**: Choose interface language (`en`, `zh-tw`, `ja`, `tl`, etc.).
@@ -82,7 +117,7 @@ When a user runs `agy-statusline` without prior setup:
    - Compiles and writes zero-dependency hook to `~/.gemini/antigravity-cli/hooks/`.
    - Updates 3-tier `settings.json` and `trusted_hooks.json`.
 
-### 3.2 Interactive TUI Dashboard (`gh-dash` / Jules Style)
+### 4.2 Interactive TUI Dashboard (`gh-dash` / Jules Style)
 Running `agy-statusline` (or `agy-statusline dashboard`):
 
 ```
@@ -105,7 +140,7 @@ Running `agy-statusline` (or `agy-statusline dashboard`):
   [Space] Toggle  [Shift+↑/↓] Reorder  [Tab] Switch Pane  [P] Presets  [S] Save  [Q] Quit
 ```
 
-### 3.3 Single Command CLI (`gh` Style)
+### 4.3 Single Command CLI (`gh` Style)
 For rapid automation, dotfiles scripting, and quick toggles:
 ```bash
 # Preset Management
@@ -132,9 +167,9 @@ agy-statusline preview
 
 ---
 
-## 4. Preset & Configuration System
+## 5. Preset & Configuration System
 
-### 4.1 Configuration Schema (`~/.config/agy-statusline/config.json`)
+### 5.1 Configuration Schema (`~/.config/agy-statusline/config.json`)
 ```json
 {
   "$schema": "https://raw.githubusercontent.com/username/agy-statusline/main/schema.json",
@@ -190,7 +225,7 @@ agy-statusline preview
 }
 ```
 
-### 4.2 AGY Settings 3-Tier Synchronization
+### 5.2 AGY Settings 3-Tier Synchronization
 Whenever settings or presets are applied, `agy-statusline` updates:
 1. `~/.gemini/antigravity-cli/settings.json` (Priority 1)
 2. `~/.gemini/settings.json` (Priority 2)
@@ -199,9 +234,9 @@ Whenever settings or presets are applied, `agy-statusline` updates:
 
 ---
 
-## 5. Runtime Hook Execution & Performance Guardrails
+## 6. Runtime Hook Execution & Performance Guardrails
 
-### 5.1 Latency Optimization Strategy
+### 6.1 Latency Optimization Strategy
 | Metric / Component | Execution Technique | Latency Budget |
 |---|---|---|
 | **JSON stdin Parse** | Synchronous streaming buffer with 50ms fallback timeout | `< 1ms` |
@@ -215,7 +250,7 @@ Whenever settings or presets are applied, `agy-statusline` updates:
 
 ---
 
-## 6. Cross-Platform Safeguards & Edge Cases
+## 7. Cross-Platform Safeguards & Edge Cases
 
 1. **Windows UTF-8 & BOM Immunity**:
    - All file writes use `{ encoding: 'utf8' }` without BOM.
@@ -234,50 +269,47 @@ Whenever settings or presets are applied, `agy-statusline` updates:
 
 ---
 
-## 7. Project Structure & Open-Source Modularity
-
-The project is structured into clean, independent modules so CS students can easily contribute:
+## 8. Project Structure & Open-Source Modularity
 
 ```
 agy-cli-statusline/
 ├── bin/
-│   └── agy-statusline.js          # CLI entry point
+│   └── agy-statusline.js          # CLI entry point executable
 ├── src/
+│   ├── core/                      # Shared core logic across any terminal
+│   │   ├── config/                # Config loader, schema validator, preset manager
+│   │   ├── widgets/               # Standard widgets (model, memory, git, time, custom cmd)
+│   │   ├── themes/                # Antigravity Neon, Catppuccin, Nord, TrueColor palette
+│   │   ├── i18n/                  # Localization engine (en, zh-tw, ja, tl, es)
+│   │   └── formatters/            # Smart multiline wrap, ANSI formatting, Powerline glyphs
+│   ├── adapters/                  # Terminal-specific adapters
+│   │   ├── antigravity/           # 3-tier settings syncer, trusted_hooks, real quota scraper
+│   │   └── claude/                # Claude Code statusline hook adapter (future ready)
 │   ├── cli/                       # Commander.js command handlers
 │   │   ├── commands/              # init, preset, widget, theme, lang, doctor, status
 │   │   └── index.ts
-│   ├── tui/                       # React / Ink Components
+│   ├── tui/                       # React / Ink Components (Jules CLI style)
 │   │   ├── components/            # LivePreview, WidgetList, Inspector, HelpBar
 │   │   ├── views/                 # DashboardView, OnboardingView, PresetModal
 │   │   └── App.tsx
-│   ├── engine/                    # Business & Sync Logic
-│   │   ├── config.ts              # Config file loader & validator
-│   │   ├── syncer.ts              # 3-tier settings & trusted_hooks syncer
-│   │   ├── preset.ts              # Preset CRUD and export/import
-│   │   └── doctor.ts              # System health checker
-│   ├── hook/                      # Zero-Dependency Standalone Hook Template
-│   │   ├── renderer.mjs           # The deployed hook script
-│   │   └── fetch-quota.mjs        # The background detached quota fetcher
-│   ├── widgets/                   # Built-in widget definitions & formatters
-│   │   ├── model.ts
-│   │   ├── quota.ts
-│   │   ├── git.ts
-│   │   ├── memory.ts
-│   │   └── custom.ts
-│   ├── themes/                    # Theme definitions (Antigravity Neon, Catppuccin, Nord, etc.)
-│   └── locales/                   # i18n JSON files (en.json, zh-tw.json, ja.json, tl.json)
-├── tests/                         # Unit tests (Vitest / Jest)
+│   └── hook/                      # Zero-Dependency Standalone Hook Template (bundled to .mjs)
+│       ├── renderer.ts            # Fast hook entry point (compiled to agy-statusline-render.mjs)
+│       └── fetch-quota.ts         # Detached async quota worker
+├── locales/                       # JSON translation files (en.json, zh-tw.json, ja.json, tl.json)
+├── tests/                         # Unit tests (Vitest)
 ├── package.json
+├── pnpm-lock.yaml
 ├── tsconfig.json
+├── tsup.config.ts
 └── README.md
 ```
 
 ---
 
-## 8. Next Steps & Implementation Roadmap
+## 9. Implementation Roadmap
 
-1. **Step 1: Core Foundation & Types**: Setup TypeScript project, config schema, and 3-tier AGY settings syncer.
-2. **Step 2: Fast Zero-Dependency Hook**: Implement and test the sub-15ms hook renderer and background quota fetcher.
+1. **Step 1: Core Foundation & Types**: Initialize TypeScript + `pnpm` project, config schema, and 3-tier AGY settings syncer.
+2. **Step 2: Fast Zero-Dependency Hook**: Implement TypeScript hook templates and bundle with `tsup` to `<15ms` standalone `.mjs` scripts.
 3. **Step 3: Commander.js CLI Subcommands**: Implement `preset`, `widget`, `theme`, `lang`, `doctor`, and `preview`.
 4. **Step 4: Ink / React TUI Dashboard**: Implement the interactive onboarding wizard and Jules-style split-panel dashboard with live preview.
 5. **Step 5: Testing, Cross-Platform Verification & Workshop Documentation**: Add automated unit tests, test on Linux/macOS/Windows, and write contributor guides for CS students.
