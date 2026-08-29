@@ -434,6 +434,11 @@ export function triggerQuotaUpdateIfNeeded(cache: QuotaCacheData | null, now: nu
 }
 
 // Auto-run if executed directly
-if (process.argv[1] && (import.meta.url === pathToFileURL(process.argv[1]).href || process.argv[1].endsWith('fetch-local-quota.mjs'))) {
-  scrapeQuota().catch(() => {});
+if (process.argv[1]) {
+  const resolvedArg = path.resolve(process.argv[1]);
+  const isDirectEntry = import.meta.url === pathToFileURL(resolvedArg).href;
+  const isNameMatch = resolvedArg.endsWith('fetch-local-quota.mjs');
+  if (isDirectEntry || isNameMatch) {
+    scrapeQuota().catch(() => {});
+  }
 }

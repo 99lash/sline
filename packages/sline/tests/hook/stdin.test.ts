@@ -61,7 +61,7 @@ describe('Hook Runtime: stdin parser', () => {
       expect(parseStdinJson('true')).toEqual({});
     });
 
-    it('handles massive payloads (>1MB) without stack overflow', () => {
+    it('handles massive payloads (>200KB) without stack overflow', () => {
       const items = [];
       for (let i = 0; i < 10000; i++) {
         items.push({ id: `item_${i}`, status: 'running' });
