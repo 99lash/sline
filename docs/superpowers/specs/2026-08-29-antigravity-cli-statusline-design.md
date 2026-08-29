@@ -1,15 +1,16 @@
-# Agentic CLI Statusline (`agy-statusline`) - Architecture & Design Specification
+# `sline` (Agentic CLI Statusline) - Architecture & Design Specification
 
 - **Date**: 2026-08-29
 - **Target Release / Educational Milestone**: CS Course / Workshop (Early 2027) & Open-Source Community
 - **Package Manager**: `pnpm`
+- **CLI / Binary Name**: `sline`
 - **Supported AI Terminals**: Antigravity CLI (`agy`) [Primary], Claude Code [Adapter Ready]
 
 ---
 
 ## 1. Executive Summary & Goals
 
-`agy-statusline` is a standalone, developer-friendly Command-Line Interface (CLI) and Terminal User Interface (TUI) utility designed to configure, customize, and manage statusline footers for Agentic AI Terminals (starting with Google Antigravity CLI and architected with adapters for Claude Code).
+`sline` is a standalone, developer-friendly Command-Line Interface (CLI) and Terminal User Interface (TUI) utility designed to configure, customize, and manage statusline footers for Agentic AI Terminals (starting with Google Antigravity CLI and architected with adapters for Claude Code).
 
 ### Key Objectives
 1. **Zero AI Token Waste**: Configuration, theming, and element management are handled entirely locally via interactive TUI or single CLI commands, eliminating the need to consume AI context window tokens.
