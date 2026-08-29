@@ -6,7 +6,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "sline": "./dist/index.js"
+    "sline": "./bin/sline.js"
   },
   "exports": {
     ".": {
@@ -21,6 +21,7 @@
     "./scraper": "./dist/fetch-local-quota.mjs"
   },
   "files": [
+    "bin",
     "dist"
   ],
   "engines": {
