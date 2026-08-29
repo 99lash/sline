@@ -124,3 +124,25 @@ Every Pull Request must pass the automated GitHub Actions workflow (`.github/wor
 1. **Type Check**: Zero TypeScript errors across all monorepo packages.
 2. **Unit Tests**: All widget, theme, and syncer test suites pass.
 3. **Docs Sync**: If markdown documentation in `docs/` is modified, verify `packages/site` builds cleanly.
+
+---
+
+## 5. Licensing & Project Governance
+
+### 5.1 Project License
+- **License**: `MIT License`
+- **Identifier**: `SPDX-License-Identifier: MIT`
+- **Rationale**: 
+  - **Zero Barrier**: Familiar and straightforward for university students, educators, and community developers.
+  - **Ecosystem Standard**: Matches the TypeScript / Node.js CLI ecosystem (`ink`, `commander`, `tsup`, `astro`).
+  - **Tooling Interoperability**: Permits seamless integration into personal dotfiles, terminal environments, and enterprise development workflows without viral license constraints.
+
+### 5.2 Relicensing, Contribution Copyright & Future Governance
+1. **Historical Immutability (Irrevocability)**:
+   - Any release, tag, or commit published under the MIT license remains permanently licensed under MIT terms.
+2. **Future Evolution & Flexibility**:
+   - The project maintainers retain the discretion to update or adopt complementary licenses (e.g., Apache 2.0 for explicit patent grants or MPL 2.0 for file-level copyleft) for future major versions if project scale warrants.
+3. **Contributor Copyright & CLA-Free Workflow**:
+   - Contributors retain copyright for their individual code contributions (themes, widgets, locales).
+   - Inbound contributions are licensed under the standard MIT terms, keeping the contribution flow fast, transparent, and CLA-free.
+
