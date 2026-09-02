@@ -2,7 +2,7 @@
   "statusLine": {
     "enabled": true,
     "type": "command",
-    "command": "node /tmp/sline-tier5-stress-EGnMT9/.gemini/antigravity-cli/hooks/sline-render.mjs"
+    "command": "node /tmp/sline-tier5-stress-HlIstC/.gemini/antigravity-cli/hooks/sline-render.mjs"
   },
   "ui": {
     "language": "en",

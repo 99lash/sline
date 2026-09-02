@@ -2,6 +2,8 @@
  * sline - CLI, TUI, Adapters & Standalone Fast Hook Runtime
  */
 
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { runCli } from './cli/index.js';
 
 export * from './hook/index.js';
@@ -14,10 +16,11 @@ if (process.argv[1]) {
   try {
     const executedFile = process.argv[1];
     const isBinEntry = executedFile.endsWith('/bin/sline.js') || executedFile.endsWith('\\bin\\sline.js') || executedFile.endsWith('sline');
-    const isDirectEntry = import.meta.url === `file://${executedFile}`;
+    const resolvedUrl = pathToFileURL(path.resolve(executedFile)).href;
+    const isDirectEntry = import.meta.url === resolvedUrl;
 
     if (isBinEntry || isDirectEntry) {
-      runCli().catch((err) => {
+      runCli().catch((err: unknown) => {
         console.error(err);
         process.exit(1);
       });
