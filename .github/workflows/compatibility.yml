@@ -2,9 +2,9 @@ name: Compatibility Matrix
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
   pull_request:
-    branches: [master]
+    branches: [main, master]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -37,9 +37,6 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 11
-          run_install: false
 
       - name: Setup Node.js ${{ matrix.node }}
         uses: actions/setup-node@v4
