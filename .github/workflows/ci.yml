@@ -30,6 +30,9 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build Packages (tsup)
+        run: pnpm build
+
       - name: Lint & Format Check
         run: pnpm lint
 
@@ -41,9 +44,6 @@ jobs:
 
       - name: Run E2E Test Suite (Tiers 1-4)
         run: node tests/runner.mjs
-
-      - name: Build Packages (tsup)
-        run: pnpm build
 
       - name: Build Documentation Site (Astro)
         run: pnpm build:site

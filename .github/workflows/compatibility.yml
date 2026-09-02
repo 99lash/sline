@@ -24,12 +24,9 @@ jobs:
           # Windows runner
           - os: windows-latest
             node: 22
-          # Node 20 Active LTS on Linux
+          # Node 24 Current on Linux
           - os: ubuntu-latest
-            node: 20
-          # Node 18 Maintenance LTS on Linux
-          - os: ubuntu-latest
-            node: 18
+            node: 24
 
     steps:
       - name: Checkout Code
@@ -47,11 +44,11 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build Packages (tsup)
+        run: pnpm build
+
       - name: Run Unit Tests (Vitest)
         run: pnpm test
 
       - name: Run E2E Test Suite (Tiers 1-4)
         run: node tests/runner.mjs
-
-      - name: Build Packages (tsup)
-        run: pnpm build
