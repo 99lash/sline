@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { CommandWidgetConfig, WidgetContext, WidgetRenderResult } from '../types/widget.js';
@@ -19,7 +20,10 @@ export async function runCustomCommand(
 ): Promise<CommandExecutionResult> {
   const startTime = Date.now();
   const timeout = options.timeoutMs ?? 1000;
-  const cwd = options.cwd ?? process.cwd();
+  let cwd = options.cwd ?? process.cwd();
+  if (cwd && !fs.existsSync(cwd)) {
+    cwd = process.cwd();
+  }
   const maxBuffer = options.maxBuffer ?? 1024 * 1024;
 
   try {
@@ -63,11 +67,14 @@ export async function renderCommandWidget(
     };
   }
 
+  const projectPath = context.meta?.project?.path;
+  const targetCwd = (typeof projectPath === 'string' && projectPath && fs.existsSync(projectPath))
+    ? projectPath
+    : process.cwd();
+
   const execRes = await runCustomCommand(config.command, {
     timeoutMs: config.timeoutMs || 1000,
-    cwd: (typeof context.meta?.project?.path === 'string' && context.meta.project.path)
-      ? context.meta.project.path
-      : process.cwd(),
+    cwd: targetCwd,
   });
 
   if (execRes.exitCode !== 0 || !execRes.stdout) {
