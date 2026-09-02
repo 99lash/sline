@@ -1,0 +1,22 @@
+{
+  "name": "@sline/site",
+  "version": "1.0.0",
+  "description": "Official Documentation Site for sline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sline/core": "workspace:*",
+    "sline": "workspace:*"
+  },
+  "devDependencies": {
+    "astro": "^7.2.9",
+    "typescript": "^5.8.0"
+  }
+}
