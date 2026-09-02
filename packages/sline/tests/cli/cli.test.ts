@@ -31,6 +31,7 @@ describe('CLI Commands & Handlers Unit Tests', () => {
     expect(commandNames).toContain('preset');
     expect(commandNames).toContain('widget');
     expect(commandNames).toContain('theme');
+    expect(commandNames).toContain('separator');
     expect(commandNames).toContain('lang');
     expect(commandNames).toContain('doctor');
     expect(commandNames).toContain('preview');

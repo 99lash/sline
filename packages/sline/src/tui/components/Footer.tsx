@@ -19,7 +19,9 @@ export const Footer: React.FC<FooterProps> = ({ statusMessage }) => {
         <Text color="gray">
           <Text color="#57caff">[Space]</Text> Toggle{'  '}
           <Text color="#57caff">[Shift+↑/↓]</Text> Reorder{'  '}
-          <Text color="#57caff">[Tab]</Text> Switch Pane{'  '}
+          <Text color="#57caff">[L]</Text> Lang{'  '}
+          <Text color="#57caff">[X]</Text> Sep{'  '}
+          <Text color="#57caff">[T]</Text> Theme{'  '}
           <Text color="#57caff">[P]</Text> Presets{'  '}
           <Text color="#57caff">[S]</Text> Save{'  '}
           <Text color="#ff7daf">[Q]</Text> Quit
