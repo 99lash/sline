@@ -77,13 +77,16 @@ export function registerTrustedHook(options: TrustedHookOptions = {}): {
 } {
   const homeDir = options.homeDir || process.env.SLINE_HOME_DIR || os.homedir();
   const hookPath = options.hookPath || path.join(getAntigravityHooksDir(homeDir), 'sline-render.mjs');
-  const workspaceDir = options.workspaceDir || process.env.SLINE_WORKSPACE_DIR || process.cwd();
+  const workspaceDir = options.workspaceDir || process.env.SLINE_WORKSPACE_DIR || (!options.homeDir ? process.cwd() : undefined);
   const trustedHooksPath = path.join(homeDir, '.gemini', 'trusted_hooks.json');
 
   const commandsToRegister = generateTrustedHookCommands(hookPath);
   const existing = readTrustedHooksSafe(trustedHooksPath);
 
-  const targetKeys = [workspaceDir, homeDir, '*'];
+  const targetKeys = [homeDir, '*'];
+  if (workspaceDir && !targetKeys.includes(workspaceDir)) {
+    targetKeys.unshift(workspaceDir);
+  }
 
   for (const key of targetKeys) {
     const currentList = Array.isArray(existing[key]) ? [...existing[key]] : [];
@@ -112,7 +115,7 @@ export function registerTrustedHook(options: TrustedHookOptions = {}): {
 export function verifyTrustedHook(options: TrustedHookOptions = {}): boolean {
   const homeDir = options.homeDir || process.env.SLINE_HOME_DIR || os.homedir();
   const hookPath = options.hookPath || path.join(getAntigravityHooksDir(homeDir), 'sline-render.mjs');
-  const workspaceDir = options.workspaceDir || process.env.SLINE_WORKSPACE_DIR || process.cwd();
+  const workspaceDir = options.workspaceDir || process.env.SLINE_WORKSPACE_DIR || (!options.homeDir ? process.cwd() : undefined);
   const trustedHooksPath = path.join(homeDir, '.gemini', 'trusted_hooks.json');
 
   if (!fs.existsSync(trustedHooksPath)) return false;
@@ -120,7 +123,8 @@ export function verifyTrustedHook(options: TrustedHookOptions = {}): boolean {
   const data = readTrustedHooksSafe(trustedHooksPath);
   const commands = generateTrustedHookCommands(hookPath);
 
-  const checkKey = (key: string) => {
+  const checkKey = (key?: string) => {
+    if (!key) return false;
     const list = data[key];
     if (!Array.isArray(list)) return false;
     return commands.some(cmd => list.includes(cmd));

@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { loadConfig, type SlineConfig } from '@sline/core';
+import { registerTrustedHook } from './trusted-hooks.js';
 
 export interface AntigravitySyncOptions {
   config?: SlineConfig;
@@ -66,6 +68,40 @@ export function getAntigravityHooksDir(homeDir?: string): string {
 }
 
 /**
+ * Resolves source hook file paths across development, build, and installed locations.
+ */
+function resolveSourceHookFile(filename: string, explicitSourceDir?: string): string | null {
+  if (explicitSourceDir) {
+    const candidate = path.join(explicitSourceDir, filename);
+    if (fs.existsSync(candidate)) return candidate;
+  }
+
+  try {
+    const currentFile = fileURLToPath(import.meta.url);
+    const currentDir = path.dirname(currentFile);
+    const candidateDirs = [
+      currentDir,
+      path.resolve(currentDir, 'dist'),
+      path.resolve(currentDir, '..'),
+      path.resolve(currentDir, '..', 'dist'),
+      path.resolve(currentDir, '..', '..', 'dist'),
+      path.resolve(currentDir, '..', '..', '..', 'dist'),
+      path.resolve(process.cwd(), 'packages', 'sline', 'dist'),
+      path.resolve(process.cwd(), 'dist')
+    ];
+
+    for (const dir of candidateDirs) {
+      const candidate = path.join(dir, filename);
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+    }
+  } catch {}
+
+  return null;
+}
+
+/**
  * Deploys standalone fast hook scripts to Antigravity hooks directory.
  */
 export function deployHookFiles(options: { sourceDir?: string; targetDir?: string; homeDir?: string } = {}): {
@@ -80,19 +116,17 @@ export function deployHookFiles(options: { sourceDir?: string; targetDir?: strin
   const renderHookPath = path.join(targetDir, 'sline-render.mjs');
   const quotaHookPath = path.join(targetDir, 'fetch-local-quota.mjs');
 
-  // Source directory resolution
-  const sourceDir = options.sourceDir || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'dist');
-  const sourceRender = path.join(sourceDir, 'sline-render.mjs');
-  const sourceQuota = path.join(sourceDir, 'fetch-local-quota.mjs');
+  const sourceRender = resolveSourceHookFile('sline-render.mjs', options.sourceDir);
+  const sourceQuota = resolveSourceHookFile('fetch-local-quota.mjs', options.sourceDir);
 
-  if (fs.existsSync(sourceRender)) {
+  if (sourceRender) {
     fs.copyFileSync(sourceRender, renderHookPath);
   } else if (!fs.existsSync(renderHookPath)) {
     // Fallback stub if source bundle not yet built
     fs.writeFileSync(renderHookPath, '// sline standalone render hook\nprocess.exit(0);\n', 'utf8');
   }
 
-  if (fs.existsSync(sourceQuota)) {
+  if (sourceQuota) {
     fs.copyFileSync(sourceQuota, quotaHookPath);
   } else if (!fs.existsSync(quotaHookPath)) {
     fs.writeFileSync(quotaHookPath, '// sline quota scraper hook\n', 'utf8');
@@ -107,7 +141,10 @@ export function deployHookFiles(options: { sourceDir?: string; targetDir?: strin
 export function syncAntigravitySettings(options: AntigravitySyncOptions = {}): AntigravitySyncResult {
   const homeDir = options.homeDir || process.env.SLINE_HOME_DIR || os.homedir();
   const config = options.config || loadConfig();
-  const hookPath = options.hookPath || path.join(getAntigravityHooksDir(homeDir), 'sline-render.mjs');
+
+  // Deploy hook files to ensure scripts are always up-to-date
+  const { renderHookPath } = deployHookFiles({ homeDir });
+  const hookPath = options.hookPath || renderHookPath;
   const hookCommand = `node ${hookPath}`;
 
   const activeWidgets = (config.widgets || [])
@@ -151,15 +188,22 @@ export function syncAntigravitySettings(options: AntigravitySyncOptions = {}): A
 
   // Tier 3: Workspace Local (<workspace>/.gemini/settings.json)
   let workspacePath: string | undefined;
-  const workspaceDir = options.workspaceDir || process.env.SLINE_WORKSPACE_DIR || process.cwd();
-  const workspaceGeminiDir = path.join(workspaceDir, '.gemini');
+  const workspaceDir = options.workspaceDir || process.env.SLINE_WORKSPACE_DIR || (!options.homeDir ? process.cwd() : undefined);
 
-  if (options.workspaceDir || fs.existsSync(workspaceGeminiDir) || fs.existsSync(path.join(workspaceDir, '.git'))) {
-    workspacePath = path.join(workspaceGeminiDir, 'settings.json');
-    if (!options.dryRun) {
-      const existingWs = readJsonSafe(workspacePath);
-      writeJsonAtomic(workspacePath, updateSettingsObject(existingWs));
+  if (workspaceDir) {
+    const workspaceGeminiDir = path.join(workspaceDir, '.gemini');
+    if (options.workspaceDir || fs.existsSync(workspaceGeminiDir) || fs.existsSync(path.join(workspaceDir, '.git'))) {
+      workspacePath = path.join(workspaceGeminiDir, 'settings.json');
+      if (!options.dryRun) {
+        const existingWs = readJsonSafe(workspacePath);
+        writeJsonAtomic(workspacePath, updateSettingsObject(existingWs));
+      }
     }
+  }
+
+  // Automatically register trusted hook
+  if (!options.dryRun) {
+    registerTrustedHook({ homeDir, hookPath, workspaceDir });
   }
 
   return {
