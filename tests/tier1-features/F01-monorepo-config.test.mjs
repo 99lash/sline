@@ -14,16 +14,14 @@ describe("F01: Monorepo Workspace Config", () => {
     }
   });
 
-  it("should define workspace topology covering packages in PROJECT.md and config", () => {
-    const projPath = fs.existsSync(path.resolve(process.cwd(), "PROJECT.md"))
-      ? path.resolve(process.cwd(), "PROJECT.md")
-      : path.resolve(process.cwd(), ".agents/PROJECT.md");
-    expect(fs.existsSync(projPath)).toBeTruthy();
-    const content = fs.readFileSync(projPath, "utf8");
-    expect(content).toContain("pnpm-workspace.yaml");
-    expect(content).toContain("packages/core");
-    expect(content).toContain("packages/sline");
-    expect(content).toContain("packages/site");
+  it("should define workspace topology covering packages in pnpm-workspace.yaml and config", () => {
+    const wsPath = path.resolve(process.cwd(), "pnpm-workspace.yaml");
+    expect(fs.existsSync(wsPath)).toBeTruthy();
+    const content = fs.readFileSync(wsPath, "utf8");
+    expect(content).toContain("packages/*");
+    expect(fs.existsSync(path.resolve(process.cwd(), "packages/core"))).toBeTruthy();
+    expect(fs.existsSync(path.resolve(process.cwd(), "packages/sline"))).toBeTruthy();
+    expect(fs.existsSync(path.resolve(process.cwd(), "packages/site"))).toBeTruthy();
   });
 
   it("should configure TypeScript base options targeting modern ES modules", () => {
