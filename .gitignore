@@ -19,6 +19,7 @@ docs/superpowers/
 .vscode/
 *.sublime-workspace
 *.sublime-project
+.superpowers
 
 # Framework & Site Caches
 .astro/
