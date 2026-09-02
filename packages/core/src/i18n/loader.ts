@@ -159,32 +159,26 @@ export function t(
   let params: Record<string, string | number> | undefined;
   let localeCode: string | undefined;
 
+  if (typeof arg4 === 'string') {
+    localeCode = arg4;
+  }
+
   if (typeof arg2 === 'string') {
     fallback = arg2;
     if (typeof arg3 === 'object' && arg3 !== null) {
       params = arg3 as Record<string, string | number>;
-      if (typeof arg4 === 'string') {
-        localeCode = arg4;
-      }
-    } else if (typeof arg3 === 'string') {
+    } else if (typeof arg3 === 'string' && !localeCode) {
       localeCode = arg3;
     }
   } else if (typeof arg2 === 'object' && arg2 !== null) {
     params = arg2 as Record<string, string | number>;
-    if (typeof arg3 === 'string') {
+    if (typeof arg3 === 'string' && !localeCode) {
       localeCode = arg3;
     }
-  } else if (arg2 === undefined) {
-    if (typeof arg3 === 'object' && arg3 !== null) {
-      params = arg3 as Record<string, string | number>;
-      if (typeof arg4 === 'string') {
-        localeCode = arg4;
-      }
-    } else if (typeof arg3 === 'string') {
-      localeCode = arg3;
-    } else if (typeof arg4 === 'string') {
-      localeCode = arg4;
-    }
+  } else if (typeof arg3 === 'string' && !localeCode) {
+    localeCode = arg3;
+  } else if (typeof arg3 === 'object' && arg3 !== null) {
+    params = arg3 as Record<string, string | number>;
   }
 
   const targetLocale = localeCode || currentActiveLocale;
