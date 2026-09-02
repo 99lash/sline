@@ -40,7 +40,7 @@ describe('widgets engine and registry', () => {
         plan_tier: 'Pro'
       },
       project: {
-        path: '/home/ash/Documents/projects/sline',
+        path: '/workspace/projects/sline',
         name: 'sline'
       },
       vcs: {
@@ -232,7 +232,7 @@ describe('widgets engine and registry', () => {
     expect(projRes.value).toBe('sline');
 
     const fullPathRes = defaultWidgetRegistry.renderWidget('project-full-path', ctx) as any;
-    expect(fullPathRes.value).toBe('/home/ash/Documents/projects/sline');
+    expect(fullPathRes.value).toBe('/workspace/projects/sline');
   });
 
   it('renders newline segments (n, newline)', () => {

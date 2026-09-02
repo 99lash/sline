@@ -679,7 +679,7 @@ describe("F19–F46: Exhaustive Standard Widgets Catalog & Special Segments (5 t
       expect(res.icon).toBe("📁");
     });
     it("5. should handle trailing slashes gracefully", () => {
-      const res = renderWidget("project-path", { meta: { project: { path: "/home/ash/sline/" } } });
+      const res = renderWidget("project-path", { meta: { project: { path: "/workspace/sline/" } } });
       expect(res.base).toBe("sline");
     });
   });
@@ -687,7 +687,7 @@ describe("F19–F46: Exhaustive Standard Widgets Catalog & Special Segments (5 t
   describe("F41: Standard Widget: project-full-path (5 tests)", () => {
     it("1. should render full workspace directory path", () => {
       const res = renderWidget("project-full-path", { meta: mockAntigravityPayload });
-      expect(res.full).toBe("/home/ash/Documents/projects/sline");
+      expect(res.full).toBe("/workspace/projects/sline");
     });
     it("2. should format with open folder icon", () => {
       const res = renderWidget("project-full-path", { meta: mockAntigravityPayload });

@@ -2,25 +2,46 @@
 node_modules/
 .pnpm-store/
 
-# Build and Distribution Outputs
+# Build & Distribution Outputs
 dist/
 build/
 .turbo/
 *.tsbuildinfo
 
-# Internal / Agent Workspaces & Superpowers Specs
+# AI Agents, Tools & IDE Local Configurations
+.gemini/
+.claude/
 .agents/
+.worktrees/
 docs/superpowers/
-.worktrees
+.idea/
+.vscode/
+*.sublime-workspace
+*.sublime-project
 
-# Caches & Temporary Files
+# Framework & Site Caches
+.astro/
 .cache/
+
+# Logs & Temporary Files
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 *.tmp
+*.temp
+
+# Operating System Files
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
 
-# Test & Coverage
+# Test & Coverage Outputs
 coverage/
 .nyc_output/
 
@@ -28,3 +49,5 @@ coverage/
 .env
 .env.local
 .env.*.local
+*.pem
+*.key

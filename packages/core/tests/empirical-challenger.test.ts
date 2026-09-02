@@ -73,7 +73,7 @@ describe('Empirical Challenger - In-Depth Verification of @sline/core', () => {
         conversationId: 'abc123456789'
       },
       account: { email: 'user@example.com', planTier: 'Pro' },
-      project: { name: 'sline', path: '/home/ash/Documents/projects/sline' }
+      project: { name: 'sline', path: '/workspace/sline' }
     }
   };
 
@@ -291,11 +291,12 @@ describe('Empirical Challenger - In-Depth Verification of @sline/core', () => {
     });
 
     it('handles command execution in custom cwd', async () => {
+      const currentDir = process.cwd();
       const res = await runCustomCommand('node -e "console.log(process.cwd())"', {
-        cwd: '/home/ash/Documents/projects/sline/packages/core'
+        cwd: currentDir
       });
       expect(res.exitCode).toBe(0);
-      expect(res.stdout).toBe('/home/ash/Documents/projects/sline/packages/core');
+      expect(res.stdout).toBe(currentDir);
     });
 
     it('handles invalid / non-existent command gracefully without crash', async () => {

@@ -169,7 +169,7 @@
 ## Code Layout
 
 ```text
-/home/ash/Documents/projects/sline/
+sline/
 ├── pnpm-workspace.yaml
 ├── package.json
 ├── tsconfig.base.json

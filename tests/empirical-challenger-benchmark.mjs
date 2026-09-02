@@ -47,7 +47,7 @@ async function runBenchmark() {
       conversationId: 'c8f93a12b'
     },
     account: { email: 'verifier@antigravity.corp', planTier: 'Ultra' },
-    project: { name: 'sline-monorepo', path: '/home/ash/Documents/projects/sline' }
+    project: { name: 'sline-monorepo', path: '/workspace/sline' }
   };
 
   const context = {

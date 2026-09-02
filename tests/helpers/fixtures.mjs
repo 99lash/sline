@@ -26,7 +26,7 @@ export const mockAntigravityPayload = {
     plan_tier: "Pro"
   },
   project: {
-    path: "/home/ash/Documents/projects/sline"
+    path: "/workspace/projects/sline"
   },
   vcs: {
     type: "git",
@@ -72,7 +72,7 @@ export const mockClaudePayload = {
     plan_tier: "Ultra"
   },
   project: {
-    path: "/home/ash/Documents/projects/sline"
+    path: "/workspace/projects/sline"
   },
   vcs: {
     type: "git",
