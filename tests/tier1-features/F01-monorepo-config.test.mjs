@@ -15,7 +15,9 @@ describe("F01: Monorepo Workspace Config", () => {
   });
 
   it("should define workspace topology covering packages in PROJECT.md and config", () => {
-    const projPath = path.resolve(process.cwd(), "PROJECT.md");
+    const projPath = fs.existsSync(path.resolve(process.cwd(), "PROJECT.md"))
+      ? path.resolve(process.cwd(), "PROJECT.md")
+      : path.resolve(process.cwd(), ".agents/PROJECT.md");
     expect(fs.existsSync(projPath)).toBeTruthy();
     const content = fs.readFileSync(projPath, "utf8");
     expect(content).toContain("pnpm-workspace.yaml");

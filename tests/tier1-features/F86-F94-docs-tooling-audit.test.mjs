@@ -3,13 +3,20 @@ import fs from "node:fs";
 import path from "node:path";
 
 describe("F86–F94: Exhaustive Documentation Site, Workshop, Tooling & Forensic Audit (5 tests per feature)", () => {
+  const getProjContent = () => {
+    const projPath = fs.existsSync(path.resolve(process.cwd(), "PROJECT.md"))
+      ? path.resolve(process.cwd(), "PROJECT.md")
+      : path.resolve(process.cwd(), ".agents/PROJECT.md");
+    return fs.readFileSync(projPath, "utf8");
+  };
+
   describe("F86: Documentation Site: packages/site (5 tests)", () => {
     it("1. should define Astro documentation site workspace in PROJECT.md", () => {
-      const proj = fs.readFileSync(path.resolve(process.cwd(), "PROJECT.md"), "utf8");
+      const proj = getProjContent();
       expect(proj).toContain("packages/site");
     });
     it("2. should target Astro Starlight documentation engine", () => {
-      const proj = fs.readFileSync(path.resolve(process.cwd(), "PROJECT.md"), "utf8");
+      const proj = getProjContent();
       expect(proj).toContain("Astro");
     });
     it("3. should include interactive widget gallery section", () => {

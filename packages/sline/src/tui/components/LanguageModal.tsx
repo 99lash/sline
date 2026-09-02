@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Text } from 'ink';
-import { getAvailableLocales, type SlineConfig, type SupportedLocale } from '@sline/core';
+import { getAvailableLocales, type SlineConfig } from '@sline/core';
 
 interface LanguageModalProps {
   config: SlineConfig;

@@ -12,6 +12,7 @@ build/
 .gemini/
 .claude/
 .agents/
+PROJECT.md
 .worktrees/
 docs/superpowers/
 .idea/
