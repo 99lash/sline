@@ -16,7 +16,8 @@ import {
   ThemeModal,
   PresetModal,
   SeparatorModal,
-  LanguageModal
+  LanguageModal,
+  Footer
 } from '../../src/index.js';
 import React from 'react';
 
@@ -209,6 +210,33 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const quit = dispatchKey('q', state);
     expect(quit.shouldQuit).toBe(true);
+  });
+
+  it('renders Footer component with and without statusMessage', () => {
+    expect(Footer).toBeDefined();
+    expect(typeof Footer).toBe('function');
+
+    // Without status message
+    const footerElementNoStatus = React.createElement(Footer, {});
+    expect(footerElementNoStatus.type).toBe(Footer);
+    expect(footerElementNoStatus.props.statusMessage).toBeUndefined();
+
+    const renderedNoStatus = Footer({});
+    expect(renderedNoStatus).toBeDefined();
+    expect(renderedNoStatus.props.marginTop).toBe(1);
+    expect(renderedNoStatus.props.children[0]).toBeFalsy();
+
+    // With status message
+    const statusMsg = '✓ Configuration saved and synchronized!';
+    const footerElementWithStatus = React.createElement(Footer, { statusMessage: statusMsg });
+    expect(footerElementWithStatus.type).toBe(Footer);
+    expect(footerElementWithStatus.props.statusMessage).toBe(statusMsg);
+
+    const renderedWithStatus = Footer({ statusMessage: statusMsg });
+    expect(renderedWithStatus).toBeDefined();
+    expect(renderedWithStatus.props.marginTop).toBe(1);
+    expect(renderedWithStatus.props.children[0]).toBeTruthy();
+    expect(renderedWithStatus.props.children[0].props.children.props.children).toBe(statusMsg);
   });
 
   it('initializes mock dev runner for pnpm dev:tui', () => {
