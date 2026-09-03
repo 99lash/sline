@@ -9,7 +9,10 @@ import {
   createMockRunner,
   shouldRenderFullBanner,
   renderStatuslineSync,
-  LivePreview
+  LivePreview,
+  WidgetList,
+  computeWidgetWindow,
+  getWidgetDisplayMeta
 } from '../../src/index.js';
 
 describe('TUI Components & Keybindings Unit Tests', () => {
@@ -51,6 +54,73 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(rendered).toContain('Gemini 3.5 Flash (High)');
     expect(rendered).toContain('42.0%');
     expect(LivePreview).toBeDefined();
+  });
+
+  it('resolves widget display metadata for single-column list with inline context', () => {
+    const modelMeta = getWidgetDisplayMeta({ id: 'model-name', enabled: true });
+    expect(modelMeta.id).toBe('model-name');
+    expect(modelMeta.name).toBe('Model Name');
+    expect(modelMeta.category).toBe('model');
+    expect(modelMeta.icon).toBe('🤖');
+    expect(modelMeta.description).toContain('active AI model');
+
+    const gitMeta = getWidgetDisplayMeta({ id: 'git-branch', enabled: true });
+    expect(gitMeta.name).toBe('Git Branch');
+    expect(gitMeta.category).toBe('vcs');
+    expect(gitMeta.icon).toBe('🌿');
+
+    const cmdMeta = getWidgetDisplayMeta({
+      id: 'my-custom-script',
+      type: 'command',
+      command: 'node get-status.js',
+      enabled: false
+    });
+    expect(cmdMeta.category).toBe('custom');
+    expect(cmdMeta.icon).toBe('⚡');
+    expect(cmdMeta.description).toBe('node get-status.js');
+  });
+
+  it('computes scrolling window for widget list', () => {
+    const sampleWidgets = Array.from({ length: 20 }, (_, i) => ({
+      id: `widget-${i + 1}`,
+      enabled: i % 2 === 0
+    }));
+
+    // Case 1: All widgets fit in window
+    const smallList = sampleWidgets.slice(0, 5);
+    const smallWindow = computeWidgetWindow(smallList, 2, 8);
+    expect(smallWindow.startIndex).toBe(0);
+    expect(smallWindow.endIndex).toBe(5);
+    expect(smallWindow.itemsAbove).toBe(0);
+    expect(smallWindow.itemsBelow).toBe(0);
+    expect(smallWindow.visibleWidgets.length).toBe(5);
+
+    // Case 2: Selected item near top of large list
+    const topWindow = computeWidgetWindow(sampleWidgets, 1, 8);
+    expect(topWindow.startIndex).toBe(0);
+    expect(topWindow.endIndex).toBe(8);
+    expect(topWindow.itemsAbove).toBe(0);
+    expect(topWindow.itemsBelow).toBe(12);
+    expect(topWindow.visibleWidgets[0]!.id).toBe('widget-1');
+
+    // Case 3: Selected item in the middle (scrolling window)
+    const midWindow = computeWidgetWindow(sampleWidgets, 10, 8);
+    expect(midWindow.startIndex).toBe(6);
+    expect(midWindow.endIndex).toBe(14);
+    expect(midWindow.itemsAbove).toBe(6);
+    expect(midWindow.itemsBelow).toBe(6);
+    expect(midWindow.visibleWidgets[0]!.id).toBe('widget-7');
+
+    // Case 4: Selected item near bottom
+    const bottomWindow = computeWidgetWindow(sampleWidgets, 19, 8);
+    expect(bottomWindow.startIndex).toBe(12);
+    expect(bottomWindow.endIndex).toBe(20);
+    expect(bottomWindow.itemsAbove).toBe(12);
+    expect(bottomWindow.itemsBelow).toBe(0);
+  });
+
+  it('exports WidgetList component', () => {
+    expect(WidgetList).toBeDefined();
   });
 
   it('toggles widget enabled status in list', () => {
