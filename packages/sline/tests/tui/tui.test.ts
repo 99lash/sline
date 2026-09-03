@@ -70,6 +70,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const fullHeader = Header({
       activePreset: 'minimal',
       theme: 'antigravity-neon',
+      language: 'zh-tw',
       version: '2.0.0',
       columns: 80
     });
@@ -90,11 +91,14 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(fullSerialized).toContain('minimal');
     expect(fullSerialized).toContain('Theme:');
     expect(fullSerialized).toContain('antigravity-neon');
+    expect(fullSerialized).toContain('Lang:');
+    expect(fullSerialized).toContain('zh-tw');
 
     // 2. Compact banner (columns < 70)
     const compactHeader = Header({
       activePreset: 'default',
       theme: 'dracula',
+      language: 'ja',
       version: '1.5.0',
       columns: 60
     });
@@ -111,8 +115,10 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(compactSerialized).toContain('default');
     expect(compactSerialized).toContain('Theme:');
     expect(compactSerialized).toContain('dracula');
+    expect(compactSerialized).toContain('Lang:');
+    expect(compactSerialized).toContain('ja');
 
-    // 3. Default fallback without explicit columns (defaults to full banner at 80 cols)
+    // 3. Default fallback without explicit columns (defaults to full banner at 80 cols and en lang)
     const defaultHeader = Header({
       activePreset: 'default'
     });
@@ -122,6 +128,8 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const defaultSerialized = JSON.stringify(defaultHeader);
     expect(defaultSerialized).not.toContain('Target: Antigravity CLI');
     expect(defaultSerialized).toContain('sline');
+    expect(defaultSerialized).toContain('Lang:');
+    expect(defaultSerialized).toContain('en');
   });
 
   it('computes single-column dashboard layout for wide and compact terminals', () => {

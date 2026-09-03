@@ -18,6 +18,7 @@ export const SLINE_ASCII_LOGO = `
 export interface HeaderProps {
   activePreset: string;
   theme?: string;
+  language?: string;
   version?: string;
   columns?: number;
 }
@@ -25,6 +26,7 @@ export interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activePreset,
   theme = 'default',
+  language = 'en',
   version = '1.0.0',
   columns
 }) => {
@@ -38,7 +40,7 @@ export const Header: React.FC<HeaderProps> = ({
         <Text bold color="white">
           sline <Text color="#737373">{`v${version}`}</Text>{' '}
           <Text color="#737373">
-            │ Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>
+            │ Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text> │ Lang: <Text color="white">{language}</Text>
           </Text>
         </Text>
       </Box>
@@ -53,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
           sline <Text color="#737373">{`v${version}`}</Text>
         </Text>
         <Text color="#737373">
-          Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>
+          Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text> │ Lang: <Text color="white">{language}</Text>
         </Text>
       </Box>
     </Box>

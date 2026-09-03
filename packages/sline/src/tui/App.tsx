@@ -256,6 +256,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
       <Header
         activePreset={config.activePreset || 'default'}
         theme={config.theme || 'default'}
+        language={config.language || 'en'}
         columns={columns}
       />
       <Box marginTop={1}>
