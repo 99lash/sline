@@ -13,15 +13,15 @@ export const SeparatorModal: React.FC<SeparatorModalProps> = ({ config, selected
   return (
     <Box
       flexDirection="column"
-      borderStyle="double"
-      borderColor="#57caff"
+      borderStyle="single"
+      borderColor="#3f3f46"
       paddingX={2}
       paddingY={1}
       width="80%"
     >
       <Box marginBottom={1}>
-        <Text bold color="#57caff">
-          ❖ Select a Statusline Badge Separator:
+        <Text bold color="white">
+          Select a Statusline Badge Separator:
         </Text>
       </Box>
 
@@ -34,22 +34,22 @@ export const SeparatorModal: React.FC<SeparatorModalProps> = ({ config, selected
           <Box key={style}>
             <Text
               bold={isSelected}
-              color={isSelected ? '#57caff' : isActive ? '#5cdb6d' : 'white'}
+              color={isSelected ? 'white' : '#d4d4d4'}
             >
               {isSelected ? '❯ ' : '  '}
               {style.padEnd(12)}{' '}
-              <Text color="gray">
+              <Text color="#737373">
                 Preview: Model{s.left}Quota{s.left}Git
               </Text>
-              {isActive ? ' (active)' : ''}
+              {isActive && <Text color="#737373"> (active)</Text>}
             </Text>
           </Box>
         );
       })}
 
       <Box marginTop={1}>
-        <Text color="gray">
-          [↑/↓] Navigate   [Enter] Select Separator   [Esc] Cancel
+        <Text color="#525252">
+          [↑/↓] Navigate   [Enter] Select   [Esc] Cancel
         </Text>
       </Box>
     </Box>

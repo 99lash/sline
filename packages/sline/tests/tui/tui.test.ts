@@ -12,8 +12,13 @@ import {
   LivePreview,
   WidgetList,
   computeWidgetWindow,
-  getWidgetDisplayMeta
+  getWidgetDisplayMeta,
+  ThemeModal,
+  PresetModal,
+  SeparatorModal,
+  LanguageModal
 } from '../../src/index.js';
+import React from 'react';
 
 describe('TUI Components & Keybindings Unit Tests', () => {
   it('computes header branding display mode based on width', () => {
@@ -121,6 +126,43 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
   it('exports WidgetList component', () => {
     expect(WidgetList).toBeDefined();
+  });
+
+  it('exports and validates all modal components', () => {
+    expect(ThemeModal).toBeDefined();
+    expect(typeof ThemeModal).toBe('function');
+    expect(PresetModal).toBeDefined();
+    expect(typeof PresetModal).toBe('function');
+    expect(SeparatorModal).toBeDefined();
+    expect(typeof SeparatorModal).toBe('function');
+    expect(LanguageModal).toBeDefined();
+    expect(typeof LanguageModal).toBe('function');
+
+    const config = {
+      theme: 'default',
+      language: 'en' as const,
+      separator: 'pipe' as const,
+      presets: {
+        default: { theme: 'default', widgets: [] },
+        minimal: { theme: 'monochrome', widgets: [] }
+      }
+    };
+
+    const themeEl = React.createElement(ThemeModal, { config, selectedIndex: 0 });
+    expect(themeEl.type).toBe(ThemeModal);
+    expect(themeEl.props.selectedIndex).toBe(0);
+
+    const presetEl = React.createElement(PresetModal, { config, selectedIndex: 0 });
+    expect(presetEl.type).toBe(PresetModal);
+    expect(presetEl.props.selectedIndex).toBe(0);
+
+    const separatorEl = React.createElement(SeparatorModal, { config, selectedIndex: 0 });
+    expect(separatorEl.type).toBe(SeparatorModal);
+    expect(separatorEl.props.selectedIndex).toBe(0);
+
+    const languageEl = React.createElement(LanguageModal, { config, selectedIndex: 0 });
+    expect(languageEl.type).toBe(LanguageModal);
+    expect(languageEl.props.selectedIndex).toBe(0);
   });
 
   it('toggles widget enabled status in list', () => {

@@ -9,7 +9,10 @@ export * from './components/LivePreview.js';
 export * from './components/WidgetList.js';
 export * from './components/Inspector.js';
 export * from './components/Footer.js';
+export * from './components/ThemeModal.js';
 export * from './components/PresetModal.js';
+export * from './components/SeparatorModal.js';
+export * from './components/LanguageModal.js';
 export * from './components/OnboardingWizard.js';
 
 /**

@@ -21,15 +21,15 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({ config, selectedIn
   return (
     <Box
       flexDirection="column"
-      borderStyle="double"
-      borderColor="#ffd427"
+      borderStyle="single"
+      borderColor="#3f3f46"
       paddingX={2}
       paddingY={1}
       width="80%"
     >
       <Box marginBottom={1}>
-        <Text bold color="#ffd427">
-          🌐 Select Language / 選擇語系 / 言語の選択:
+        <Text bold color="white">
+          Select Language / 選擇語系 / 言語の選擇:
         </Text>
       </Box>
 
@@ -42,22 +42,22 @@ export const LanguageModal: React.FC<LanguageModalProps> = ({ config, selectedIn
           <Box key={loc}>
             <Text
               bold={isSelected}
-              color={isSelected ? '#57caff' : isActive ? '#5cdb6d' : 'white'}
+              color={isSelected ? 'white' : '#d4d4d4'}
             >
               {isSelected ? '❯ ' : '  '}
               {loc.padEnd(8)}{' '}
-              <Text color="gray">
+              <Text color="#737373">
                 ({label})
               </Text>
-              {isActive ? ' (active)' : ''}
+              {isActive && <Text color="#737373"> (active)</Text>}
             </Text>
           </Box>
         );
       })}
 
       <Box marginTop={1}>
-        <Text color="gray">
-          [↑/↓] Navigate   [Enter] Select Language   [Esc] Cancel
+        <Text color="#525252">
+          [↑/↓] Navigate   [Enter] Select   [Esc] Cancel
         </Text>
       </Box>
     </Box>
