@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   computeDashboardLayout,
   renderPreviewBox,
@@ -23,6 +23,20 @@ import {
   SLINE_ASCII_LOGO
 } from '../../src/index.js';
 import React from 'react';
+
+vi.mock('ink', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('ink')>();
+  return {
+    ...actual,
+    useStdout: vi.fn(() => ({
+      stdout: {
+        columns: 80,
+        rows: 24,
+        write: () => true
+      }
+    }))
+  };
+});
 
 describe('TUI Components & Keybindings Unit Tests', () => {
   it('computes header branding display mode based on width', () => {
@@ -362,7 +376,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(quit.shouldQuit).toBe(true);
   });
 
-  it('renders Footer component with and without statusMessage', () => {
+  it('renders Footer component with top divider and handles statusMessage', () => {
     expect(Footer).toBeDefined();
     expect(typeof Footer).toBe('function');
 
@@ -374,7 +388,34 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const renderedNoStatus = Footer({});
     expect(renderedNoStatus).toBeDefined();
     expect(renderedNoStatus.props.marginTop).toBe(1);
-    expect(renderedNoStatus.props.children[0]).toBeFalsy();
+
+    // Verify top divider Box presence and styling
+    const dividerNoStatus = renderedNoStatus.props.children[0];
+    expect(dividerNoStatus).toBeDefined();
+    expect(dividerNoStatus.props.borderStyle).toBe('single');
+    expect(dividerNoStatus.props.borderColor).toBe('#27272a');
+    expect(dividerNoStatus.props.borderTop).toBe(true);
+    expect(dividerNoStatus.props.borderBottom).toBe(false);
+    expect(dividerNoStatus.props.borderLeft).toBe(false);
+    expect(dividerNoStatus.props.borderRight).toBe(false);
+    expect(dividerNoStatus.props.width).toBe('100%');
+    expect(dividerNoStatus.props.marginBottom).toBe(0);
+
+    // Status message slot is falsy when no status message
+    expect(renderedNoStatus.props.children[1]).toBeFalsy();
+
+    // Verify shortcut keys in controls
+    const controls = renderedNoStatus.props.children[2];
+    expect(controls).toBeDefined();
+    const serializedControls = JSON.stringify(controls);
+    expect(serializedControls).toContain('[Space]');
+    expect(serializedControls).toContain('[Shift+↑/↓]');
+    expect(serializedControls).toContain('[T]');
+    expect(serializedControls).toContain('[P]');
+    expect(serializedControls).toContain('[X]');
+    expect(serializedControls).toContain('[L]');
+    expect(serializedControls).toContain('[S]');
+    expect(serializedControls).toContain('[Q]');
 
     // With status message
     const statusMsg = '✓ Configuration saved and synchronized!';
@@ -385,8 +426,50 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const renderedWithStatus = Footer({ statusMessage: statusMsg });
     expect(renderedWithStatus).toBeDefined();
     expect(renderedWithStatus.props.marginTop).toBe(1);
-    expect(renderedWithStatus.props.children[0]).toBeTruthy();
-    expect(renderedWithStatus.props.children[0].props.children.props.children).toBe(statusMsg);
+
+    // Top divider is still present at index 0
+    expect(renderedWithStatus.props.children[0].props.borderTop).toBe(true);
+    expect(renderedWithStatus.props.children[0].props.borderColor).toBe('#27272a');
+
+    // Status message rendered at index 1
+    expect(renderedWithStatus.props.children[1]).toBeTruthy();
+    expect(renderedWithStatus.props.children[1].props.children.props.children).toBe(statusMsg);
+  });
+
+  it('integrates App layout with Header, LivePreview, WidgetList, and Footer vertical spacing', async () => {
+    const { render } = await import('ink');
+    const { PassThrough } = await import('node:stream');
+    const stdout = new PassThrough();
+    (stdout as any).columns = 80;
+    (stdout as any).rows = 24;
+    let output = '';
+    stdout.on('data', chunk => {
+      output += chunk.toString();
+    });
+
+    const testConfig = {
+      theme: 'dracula',
+      language: 'en' as const,
+      separator: 'slant' as const,
+      widgets: [
+        { id: 'model-name', enabled: true },
+        { id: 'quota', enabled: true }
+      ]
+    };
+
+    const instance = render(React.createElement(App, { initialConfig: testConfig }), {
+      stdout,
+      debug: true
+    });
+
+    expect(output).toContain('sline CLI');
+    expect(output).toContain('STATUSLINE PREVIEW:');
+    expect(output).toContain('Model Name');
+    expect(output).toContain('Quota');
+    expect(output).toContain('[Space]');
+    expect(output).toContain('[Q]');
+
+    instance.unmount();
   });
 
   it('initializes mock dev runner for pnpm dev:tui', () => {

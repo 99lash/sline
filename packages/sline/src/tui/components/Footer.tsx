@@ -8,6 +8,16 @@ export interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ statusMessage }) => {
   return (
     <Box flexDirection="column" marginTop={1}>
+      <Box
+        borderStyle="single"
+        borderColor="#27272a"
+        borderTop
+        borderBottom={false}
+        borderLeft={false}
+        borderRight={false}
+        width="100%"
+        marginBottom={0}
+      />
       {statusMessage && (
         <Box marginBottom={0}>
           <Text bold color="white">

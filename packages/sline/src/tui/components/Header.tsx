@@ -26,25 +26,11 @@ export const Header: React.FC<HeaderProps> = ({
   activePreset,
   theme = 'default',
   version = '1.0.0',
-  columns: propColumns
+  columns
 }) => {
-  let hookColumns: number | undefined;
-  const hasDispatcher = Boolean(
-    (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE?.H ||
-    (React as any).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED?.ReactCurrentDispatcher?.current
-  );
-
-  if (propColumns === undefined && hasDispatcher) {
-    try {
-      const { stdout } = useStdout();
-      hookColumns = stdout?.columns;
-    } catch {
-      // Non-ink environment
-    }
-  }
-
-  const columns = propColumns ?? hookColumns ?? 80;
-  const showFull = shouldRenderFullBanner(columns);
+  const { stdout } = useStdout();
+  const effectiveColumns = columns ?? stdout?.columns ?? 80;
+  const showFull = shouldRenderFullBanner(effectiveColumns);
 
   if (!showFull) {
     return (
