@@ -4,7 +4,6 @@ import { loadConfig, saveConfig, applyPreset, type SlineConfig } from '@sline/co
 import { Header } from './components/Header.js';
 import { LivePreview } from './components/LivePreview.js';
 import { WidgetList } from './components/WidgetList.js';
-import { Inspector } from './components/Inspector.js';
 import { Footer } from './components/Footer.js';
 import { PresetModal } from './components/PresetModal.js';
 import { SeparatorModal } from './components/SeparatorModal.js';
@@ -22,8 +21,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
   const { exit } = useApp();
   const [config, setConfig] = useState<SlineConfig>(() => initialConfig || loadConfig());
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [activePane, setActivePane] = useState<'left' | 'right'>('left');
-  
+
   const [presetModalOpen, setPresetModalOpen] = useState(false);
   const [presetIndex, setPresetIndex] = useState(0);
 
@@ -52,11 +50,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
         setPresetModalOpen(false);
         return;
       }
-      if (key.upArrow) {
+      if (input === 'k' || key.upArrow) {
         setPresetIndex(prev => (prev > 0 ? prev - 1 : presetNames.length - 1));
         return;
       }
-      if (key.downArrow) {
+      if (input === 'j' || key.downArrow) {
         setPresetIndex(prev => (prev < presetNames.length - 1 ? prev + 1 : 0));
         return;
       }
@@ -81,11 +79,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
         setSeparatorModalOpen(false);
         return;
       }
-      if (key.upArrow) {
+      if (input === 'k' || key.upArrow) {
         setSeparatorIndex(prev => (prev > 0 ? prev - 1 : separatorStyles.length - 1));
         return;
       }
-      if (key.downArrow) {
+      if (input === 'j' || key.downArrow) {
         setSeparatorIndex(prev => (prev < separatorStyles.length - 1 ? prev + 1 : 0));
         return;
       }
@@ -105,11 +103,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
         setThemeModalOpen(false);
         return;
       }
-      if (key.upArrow) {
+      if (input === 'k' || key.upArrow) {
         setThemeIndex(prev => (prev > 0 ? prev - 1 : themeKeys.length - 1));
         return;
       }
-      if (key.downArrow) {
+      if (input === 'j' || key.downArrow) {
         setThemeIndex(prev => (prev < themeKeys.length - 1 ? prev + 1 : 0));
         return;
       }
@@ -129,11 +127,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
         setLanguageModalOpen(false);
         return;
       }
-      if (key.upArrow) {
+      if (input === 'k' || key.upArrow) {
         setLanguageIndex(prev => (prev > 0 ? prev - 1 : availableLocales.length - 1));
         return;
       }
-      if (key.downArrow) {
+      if (input === 'j' || key.downArrow) {
         setLanguageIndex(prev => (prev < availableLocales.length - 1 ? prev + 1 : 0));
         return;
       }
@@ -151,11 +149,6 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
     if (input === 'q' || input === 'Q' || key.escape || (key.ctrl && input === 'c')) {
       if (onExit) onExit();
       exit();
-      return;
-    }
-
-    if (key.tab) {
-      setActivePane(prev => (prev === 'left' ? 'right' : 'left'));
       return;
     }
 
@@ -200,7 +193,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
       return;
     }
 
-    if (key.upArrow && key.shift) {
+    if ((key.shift && (key.upArrow || input === 'K')) || input === 'K') {
       // Reorder widget UP
       if (selectedIndex > 0) {
         const nextWidgets = [...widgets];
@@ -214,7 +207,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
       return;
     }
 
-    if (key.downArrow && key.shift) {
+    if ((key.shift && (key.downArrow || input === 'J')) || input === 'J') {
       // Reorder widget DOWN
       if (selectedIndex < widgets.length - 1) {
         const nextWidgets = [...widgets];
@@ -228,12 +221,12 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
       return;
     }
 
-    if (key.upArrow) {
+    if (input === 'k' || key.upArrow) {
       setSelectedIndex(prev => (prev > 0 ? prev - 1 : widgets.length - 1));
       return;
     }
 
-    if (key.downArrow) {
+    if (input === 'j' || key.downArrow) {
       setSelectedIndex(prev => (prev < widgets.length - 1 ? prev + 1 : 0));
       return;
     }
@@ -253,7 +246,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
 
   return (
     <Box flexDirection="column" padding={1} width="100%">
-      <Header activePreset={config.activePreset || 'default'} />
+      <Header
+        activePreset={config.activePreset || 'default'}
+        theme={config.theme || 'default'}
+      />
       <LivePreview config={config} />
 
       {presetModalOpen ? (
@@ -273,20 +269,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
           <LanguageModal config={config} selectedIndex={languageIndex} />
         </Box>
       ) : (
-        <Box flexDirection="row" justifyContent="space-between" width="100%">
-          <WidgetList
-            widgets={widgets}
-            selectedIndex={selectedIndex}
-            isActivePane={activePane === 'left'}
-            width="48%"
-          />
-          <Inspector
-            config={config}
-            selectedWidget={selectedWidget}
-            isActivePane={activePane === 'right'}
-            width="48%"
-          />
-        </Box>
+        <WidgetList
+          widgets={widgets}
+          selectedIndex={selectedIndex}
+          width="100%"
+        />
       )}
 
       <Footer statusMessage={statusMessage} />

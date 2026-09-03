@@ -9,6 +9,7 @@ import {
   createMockRunner,
   shouldRenderFullBanner,
   renderStatuslineSync,
+  App,
   LivePreview,
   WidgetList,
   computeWidgetWindow,
@@ -28,13 +29,19 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(shouldRenderFullBanner(65)).toBe(false);
   });
 
-  it('computes split-panel dashboard layout for wide and compact terminals', () => {
+  it('computes single-column dashboard layout for wide and compact terminals', () => {
     const wide = computeDashboardLayout(120, 32);
+    expect(wide.width).toBe(120);
+    expect(wide.contentWidth).toBe(120);
     expect(wide.leftWidth).toBe(60);
     expect(wide.rightWidth).toBe(58);
+    expect(wide.height).toBe(26);
     expect(wide.isCompact).toBe(false);
 
     const compact = computeDashboardLayout(75, 24);
+    expect(compact.width).toBe(75);
+    expect(compact.contentWidth).toBe(75);
+    expect(compact.height).toBe(18);
     expect(compact.isCompact).toBe(true);
   });
 
@@ -125,8 +132,20 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(bottomWindow.itemsBelow).toBe(0);
   });
 
-  it('exports WidgetList component', () => {
+  it('exports WidgetList and App components', () => {
     expect(WidgetList).toBeDefined();
+    expect(App).toBeDefined();
+    expect(typeof App).toBe('function');
+
+    const config = {
+      theme: 'default',
+      language: 'en' as const,
+      separator: 'pipe' as const,
+      widgets: [{ id: 'model-name', enabled: true }]
+    };
+    const appEl = React.createElement(App, { initialConfig: config });
+    expect(appEl.type).toBe(App);
+    expect(appEl.props.initialConfig).toBe(config);
   });
 
   it('exports and validates all modal components', () => {
@@ -194,20 +213,41 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(promptRes.tokensCost).toBeGreaterThan(0);
   });
 
-  it('dispatches keybindings state changes', () => {
-    const state = { cursor: 1, activePane: 'left', toggled: false };
+  it('dispatches keybindings state changes for single-column navigation', () => {
+    const state = { cursor: 1, toggled: false };
+
+    // Up / Down arrow navigation
     const up = dispatchKey('up', state);
     expect(up.cursor).toBe(0);
 
     const down = dispatchKey('down', state);
     expect(down.cursor).toBe(2);
 
-    const tab = dispatchKey('tab', state);
-    expect(tab.activePane).toBe('right');
+    // Vim j / k navigation
+    const kKey = dispatchKey('k', state);
+    expect(kKey.cursor).toBe(0);
 
+    const jKey = dispatchKey('j', state);
+    expect(jKey.cursor).toBe(2);
+
+    // Reorder up / down (Shift+Up, K, Shift+Down, J)
+    const shiftUp = dispatchKey('shift+up', state);
+    expect(shiftUp.reordered).toBe('up');
+
+    const kReorder = dispatchKey('K', state);
+    expect(kReorder.reordered).toBe('up');
+
+    const shiftDown = dispatchKey('shift+down', state);
+    expect(shiftDown.reordered).toBe('down');
+
+    const jReorder = dispatchKey('J', state);
+    expect(jReorder.reordered).toBe('down');
+
+    // Toggle space
     const space = dispatchKey('space', state);
     expect(space.toggled).toBe(true);
 
+    // Quit q
     const quit = dispatchKey('q', state);
     expect(quit.shouldQuit).toBe(true);
   });
