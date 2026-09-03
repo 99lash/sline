@@ -63,6 +63,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
         try {
           const updated = applyPreset(config, name);
           setConfig(updated);
+          if (updated.widgets && updated.widgets.length > 0) {
+            setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+          } else {
+            setSelectedIndex(0);
+          }
           setStatusMessage(`✓ Applied preset "${name}"`);
         } catch {
           setStatusMessage(`⚠️ Failed to apply preset "${name}"`);

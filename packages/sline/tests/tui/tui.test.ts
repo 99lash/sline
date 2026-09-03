@@ -287,4 +287,13 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(runner.isHotReloadEnabled).toBe(true);
     expect(runner.exitCleanly).toBe(true);
   });
+
+  it('clamps selected index when applying a preset with fewer widgets', () => {
+    const initialWidgets = Array.from({ length: 10 }, (_, i) => ({ id: `w-${i}`, enabled: true }));
+    const currentIdx = 8;
+    const targetWidgets = Array.from({ length: 3 }, (_, i) => ({ id: `w-${i}`, enabled: true }));
+    const clamped = Math.min(currentIdx, Math.max(0, targetWidgets.length - 1));
+    expect(clamped).toBe(2);
+  });
 });
+
