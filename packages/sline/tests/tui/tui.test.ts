@@ -6,10 +6,17 @@ import {
   inspectWidget,
   handlePromptInput,
   dispatchKey,
-  createMockRunner
+  createMockRunner,
+  shouldRenderFullBanner
 } from '../../src/index.js';
 
 describe('TUI Components & Keybindings Unit Tests', () => {
+  it('computes header branding display mode based on width', () => {
+    expect(shouldRenderFullBanner(80)).toBe(true);
+    expect(shouldRenderFullBanner(70)).toBe(true);
+    expect(shouldRenderFullBanner(65)).toBe(false);
+  });
+
   it('computes split-panel dashboard layout for wide and compact terminals', () => {
     const wide = computeDashboardLayout(120, 32);
     expect(wide.leftWidth).toBe(60);
