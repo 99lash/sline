@@ -387,7 +387,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const renderedNoStatus = Footer({});
     expect(renderedNoStatus).toBeDefined();
-    expect(renderedNoStatus.props.marginTop).toBe(1);
+    expect(renderedNoStatus.props.marginTop).toBeUndefined();
 
     // Verify top divider Box presence and styling
     const dividerNoStatus = renderedNoStatus.props.children[0];
@@ -425,7 +425,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const renderedWithStatus = Footer({ statusMessage: statusMsg });
     expect(renderedWithStatus).toBeDefined();
-    expect(renderedWithStatus.props.marginTop).toBe(1);
+    expect(renderedWithStatus.props.marginTop).toBeUndefined();
 
     // Top divider is still present at index 0
     expect(renderedWithStatus.props.children[0].props.borderTop).toBe(true);

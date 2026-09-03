@@ -258,28 +258,28 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
         theme={config.theme || 'default'}
         columns={columns}
       />
-      <Box marginY={1}>
+      <Box marginTop={1}>
         <LivePreview config={config} columns={columns} />
       </Box>
 
       {presetModalOpen ? (
-        <Box justifyContent="center" marginY={1}>
+        <Box justifyContent="center" marginTop={1}>
           <PresetModal config={config} selectedIndex={presetIndex} />
         </Box>
       ) : separatorModalOpen ? (
-        <Box justifyContent="center" marginY={1}>
+        <Box justifyContent="center" marginTop={1}>
           <SeparatorModal config={config} selectedIndex={separatorIndex} />
         </Box>
       ) : themeModalOpen ? (
-        <Box justifyContent="center" marginY={1}>
+        <Box justifyContent="center" marginTop={1}>
           <ThemeModal config={config} selectedIndex={themeIndex} />
         </Box>
       ) : languageModalOpen ? (
-        <Box justifyContent="center" marginY={1}>
+        <Box justifyContent="center" marginTop={1}>
           <LanguageModal config={config} selectedIndex={languageIndex} />
         </Box>
       ) : (
-        <Box marginBottom={1}>
+        <Box marginTop={1}>
           <WidgetList
             widgets={widgets}
             selectedIndex={selectedIndex}

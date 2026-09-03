@@ -34,7 +34,6 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ config, columns }) => 
       paddingX={1}
       paddingY={0}
       width="100%"
-      marginBottom={1}
     >
       <Text bold color="white">
         ❯ STATUSLINE PREVIEW:
