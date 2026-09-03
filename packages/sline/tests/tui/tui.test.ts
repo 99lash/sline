@@ -405,5 +405,33 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const clamped = Math.min(currentIdx, Math.max(0, targetWidgets.length - 1));
     expect(clamped).toBe(2);
   });
+
+  it('renders statusline with spread: true to produce horizontally distributed output', () => {
+    const config = {
+      theme: 'default',
+      language: 'en' as const,
+      separator: 'pipe' as const,
+      widgets: [
+        { id: 'model-name', enabled: true },
+        { id: 'context-used', enabled: true }
+      ]
+    };
+    const termWidth = 80;
+    const unspread = renderStatuslineSync(config, { terminal_width: termWidth, spread: false });
+    const spread = renderStatuslineSync(config, { terminal_width: termWidth }, { spread: true });
+
+    expect(spread).toContain('Gemini 3.5 Flash (High)');
+    expect(spread).toContain('42.0%');
+    expect(spread.length).toBeGreaterThan(unspread.length);
+
+    // Verify spread via meta.spread matches options.spread
+    const spreadViaMeta = renderStatuslineSync(config, { terminal_width: termWidth, spread: true });
+    expect(spreadViaMeta).toBe(spread);
+
+    // Verify LivePreview component element creation with config
+    const previewEl = React.createElement(LivePreview, { config });
+    expect(previewEl.type).toBe(LivePreview);
+    expect(previewEl.props.config).toBe(config);
+  });
 });
 

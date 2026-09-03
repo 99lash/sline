@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Text } from 'ink';
+import { Box, Text, useStdout } from 'ink';
 import type { SlineConfig } from '@sline/core';
 import { renderStatuslineSync } from '../../hook/render.js';
 
@@ -8,7 +8,12 @@ interface LivePreviewProps {
 }
 
 export const LivePreview: React.FC<LivePreviewProps> = ({ config }) => {
+  const { stdout } = useStdout();
+  const termWidth = Math.max(40, (stdout?.columns || 80) - 4);
+
   const mockPayload = {
+    terminal_width: termWidth,
+    spread: true,
     model: { display_name: 'Gemini 3.5 Flash (High)' },
     context_usage: { percentage: 42 },
     agent_state: 'working',
@@ -17,7 +22,7 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ config }) => {
     plan_tier: 'Ultra'
   };
 
-  const rendered = renderStatuslineSync(config, mockPayload);
+  const rendered = renderStatuslineSync(config, mockPayload, { spread: true });
 
   return (
     <Box

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { smartWrap, formatStatusLine } from '../src/formatters/wrap.js';
+import { getDisplayWidth } from '../src/formatters/cjk-width.js';
 
 describe('wrap formatter', () => {
   it('keeps short statusline on a single line', () => {
@@ -52,5 +53,42 @@ describe('wrap formatter', () => {
     expect(result).toContain('Badge 1');
     expect(result).toContain('\n');
     expect(result).toContain('Badge 2');
+  });
+
+  it('expands line width to match termWidth when spread is true', () => {
+    const items = ['[ Model: Claude ]', '[ Quota: 90% ]'];
+    const termWidth = 60;
+    const lines = smartWrap(items, { termWidth, spread: true });
+    expect(lines.length).toBe(1);
+    expect(getDisplayWidth(lines[0]!)).toBe(termWidth);
+    expect(lines[0]).toContain('[ Model: Claude ]');
+    expect(lines[0]).toContain('[ Quota: 90% ]');
+  });
+
+  it('spreads multiline wrapped badges to fill termWidth on lines with 2+ badges', () => {
+    const items = [
+      '[ 🤖 Model: Claude 3.7 Sonnet ]',
+      '[ 📊 Quota: 86% ]',
+      '[ 🌿 branch: main ]',
+      '[ 🧠 RAM: 142MB ]'
+    ];
+    const termWidth = 50;
+    const lines = smartWrap(items, { termWidth, spread: true, separator: ' │ ' });
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      if (line.includes('│')) {
+        expect(getDisplayWidth(line)).toBe(termWidth);
+      }
+    }
+  });
+
+  it('preserves ANSI codes when spreading badges', () => {
+    const items = ['\x1b[32m[ Green Badge ]\x1b[0m', '\x1b[34m[ Blue Badge ]\x1b[0m'];
+    const termWidth = 50;
+    const lines = smartWrap(items, { termWidth, spread: true });
+    expect(lines.length).toBe(1);
+    expect(getDisplayWidth(lines[0]!)).toBe(termWidth);
+    expect(lines[0]).toContain('\x1b[32m[ Green Badge ]\x1b[0m');
+    expect(lines[0]).toContain('\x1b[34m[ Blue Badge ]\x1b[0m');
   });
 });

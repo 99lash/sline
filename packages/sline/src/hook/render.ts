@@ -258,7 +258,8 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
     const wrappedLines = smartWrap(badges, {
       termWidth,
       separator: sepStr,
-      mode: config.wrapping?.mode || 'smart-wrap'
+      mode: config.wrapping?.mode || 'smart-wrap',
+      spread: meta?.spread ?? false
     });
 
     return wrappedLines.join('\n');
@@ -267,17 +268,30 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
   }
 }
 
+export interface RenderOptions {
+  spread?: boolean;
+}
+
 /**
  * Convenience alias for rendering statusline with explicit config and metadata.
  */
-export async function renderStatusline(config?: SlineConfig, meta?: AgenticSessionMeta): Promise<string> {
-  return renderHook(meta, config);
+export async function renderStatusline(
+  config?: SlineConfig,
+  meta?: AgenticSessionMeta,
+  options?: RenderOptions
+): Promise<string> {
+  const mergedMeta = options?.spread !== undefined ? { ...meta, spread: options.spread } : meta;
+  return renderHook(mergedMeta, config);
 }
 
 /**
  * Synchronous statusline rendering helper for fast preview.
  */
-export function renderStatuslineSync(config: SlineConfig, meta?: AgenticSessionMeta): string {
+export function renderStatuslineSync(
+  config: SlineConfig,
+  meta?: AgenticSessionMeta,
+  options?: RenderOptions
+): string {
   const fallbackModel = resolveModelName(meta);
   try {
     const lang = config.language || 'en';
@@ -366,7 +380,8 @@ export function renderStatuslineSync(config: SlineConfig, meta?: AgenticSessionM
     const wrappedLines = smartWrap(badges, {
       termWidth,
       separator: sepStr,
-      mode: config.wrapping?.mode || 'smart-wrap'
+      mode: config.wrapping?.mode || 'smart-wrap',
+      spread: options?.spread ?? meta?.spread ?? false
     });
     return wrappedLines.join('\n');
   } catch {

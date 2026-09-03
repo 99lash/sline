@@ -90,6 +90,7 @@ export interface AgentMetrics {
 
 export interface AgenticSessionMeta {
   terminal_width?: number;
+  spread?: boolean;
   conversation_id?: string;
   version?: string;
   cycle_mode?: string;
