@@ -18,7 +18,9 @@ import {
   PresetModal,
   SeparatorModal,
   LanguageModal,
-  Footer
+  Footer,
+  Header,
+  SLINE_ASCII_LOGO
 } from '../../src/index.js';
 import React from 'react';
 
@@ -27,6 +29,85 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(shouldRenderFullBanner(80)).toBe(true);
     expect(shouldRenderFullBanner(70)).toBe(true);
     expect(shouldRenderFullBanner(65)).toBe(false);
+  });
+
+  it('validates corrected SLINE_ASCII_LOGO typography and line count', () => {
+    const lines = SLINE_ASCII_LOGO.split('\n');
+    expect(lines.length).toBe(8);
+
+    // Verify no floating artifact above "s"
+    expect(lines[0]).not.toContain('▗▄▖');
+    expect(lines[1]).not.toContain('▝▜▌');
+
+    // Verify clean tall "l" stem (aligned at column index 6)
+    expect(lines[0].startsWith('      ▐▌')).toBe(true);
+    expect(lines[1].startsWith('      ▐▌')).toBe(true);
+    expect(lines[2].startsWith('▗▟██▖ ▐▌')).toBe(true);
+    expect(lines[3].startsWith('▐▙▄▖▘ ▐▌')).toBe(true);
+    expect(lines[4].startsWith(' ▀▀█▖ ▐▌')).toBe(true);
+    expect(lines[5].startsWith('▐▄▄▟▌ ▐▙▄')).toBe(true);
+
+    // Verify bottom border underline
+    expect(lines[7]).toContain('▀▀▀▀▀');
+  });
+
+  it('renders Header with borderless layout and without legacy target sync line', () => {
+    // 1. Full banner (columns >= 70)
+    const fullHeader = Header({
+      activePreset: 'minimal',
+      theme: 'antigravity-neon',
+      version: '2.0.0',
+      columns: 80
+    });
+    expect(fullHeader).toBeDefined();
+    // Verify outer box border is completely stripped
+    expect(fullHeader.props.borderStyle).toBeUndefined();
+    expect(fullHeader.props.borderColor).toBeUndefined();
+    expect(fullHeader.props.flexDirection).toBe('column');
+
+    const fullSerialized = JSON.stringify(fullHeader);
+    // Verify legacy "Target: Antigravity CLI" is removed
+    expect(fullSerialized).not.toContain('Target: Antigravity CLI');
+    expect(fullSerialized).not.toContain('Statusline Configuration Manager');
+    // Verify Gemini CLI-style labels
+    expect(fullSerialized).toContain('sline CLI');
+    expect(fullSerialized).toContain('v2.0.0');
+    expect(fullSerialized).toContain('Preset:');
+    expect(fullSerialized).toContain('minimal');
+    expect(fullSerialized).toContain('Theme:');
+    expect(fullSerialized).toContain('antigravity-neon');
+
+    // 2. Compact banner (columns < 70)
+    const compactHeader = Header({
+      activePreset: 'default',
+      theme: 'dracula',
+      version: '1.5.0',
+      columns: 60
+    });
+    expect(compactHeader).toBeDefined();
+    // Verify outer box border is completely stripped
+    expect(compactHeader.props.borderStyle).toBeUndefined();
+    expect(compactHeader.props.borderColor).toBeUndefined();
+
+    const compactSerialized = JSON.stringify(compactHeader);
+    expect(compactSerialized).not.toContain('Target: Antigravity CLI');
+    expect(compactSerialized).toContain('sline CLI');
+    expect(compactSerialized).toContain('v1.5.0');
+    expect(compactSerialized).toContain('Preset:');
+    expect(compactSerialized).toContain('default');
+    expect(compactSerialized).toContain('Theme:');
+    expect(compactSerialized).toContain('dracula');
+
+    // 3. Default fallback without explicit columns (defaults to full banner at 80 cols)
+    const defaultHeader = Header({
+      activePreset: 'default'
+    });
+    expect(defaultHeader).toBeDefined();
+    expect(defaultHeader.props.borderStyle).toBeUndefined();
+    expect(defaultHeader.props.borderColor).toBeUndefined();
+    const defaultSerialized = JSON.stringify(defaultHeader);
+    expect(defaultSerialized).not.toContain('Target: Antigravity CLI');
+    expect(defaultSerialized).toContain('sline CLI');
   });
 
   it('computes single-column dashboard layout for wide and compact terminals', () => {

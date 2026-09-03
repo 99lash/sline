@@ -6,71 +6,71 @@ export function shouldRenderFullBanner(columns: number = 80): boolean {
 }
 
 export const SLINE_ASCII_LOGO = `
-     ▗▄▖    █                 
-     ▝▜▌    ▀                 
+      ▐▌    █                 
+      ▐▌    ▀                 
 ▗▟██▖ ▐▌   ██  ▐▙██▖ ▟█▙      
 ▐▙▄▖▘ ▐▌    █  ▐▛ ▐▌▐▙▄▟▌     
  ▀▀█▖ ▐▌    █  ▐▌ ▐▌▐▛▀▀▘     
 ▐▄▄▟▌ ▐▙▄ ▗▄█▄▖▐▌ ▐▌▝█▄▄▌     
  ▀▀▀   ▀▀ ▝▀▀▀▘▝▘ ▝▘ ▝▀▀      
-                         ▀▀▀▀▀`.trim();
+                         ▀▀▀▀▀`.replace(/^\n/, '');
 
-interface HeaderProps {
+export interface HeaderProps {
   activePreset: string;
   theme?: string;
   version?: string;
+  columns?: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activePreset,
   theme = 'default',
-  version = '1.0.0'
+  version = '1.0.0',
+  columns: propColumns
 }) => {
-  const { stdout } = useStdout();
-  const columns = stdout?.columns || 80;
+  let hookColumns: number | undefined;
+  const hasDispatcher = Boolean(
+    (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE?.H ||
+    (React as any).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED?.ReactCurrentDispatcher?.current
+  );
+
+  if (propColumns === undefined && hasDispatcher) {
+    try {
+      const { stdout } = useStdout();
+      hookColumns = stdout?.columns;
+    } catch {
+      // Non-ink environment
+    }
+  }
+
+  const columns = propColumns ?? hookColumns ?? 80;
   const showFull = shouldRenderFullBanner(columns);
 
   if (!showFull) {
     return (
-      <Box
-        borderStyle="single"
-        borderColor="#3f3f46"
-        paddingX={1}
-        width="100%"
-        justifyContent="space-between"
-      >
+      <Box>
         <Text bold color="white">
-          sline <Text color="gray">v{version}</Text>
-        </Text>
-        <Text color="#a3a3a3">
-          [Preset: <Text bold color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>]
+          sline CLI <Text color="#737373">{`v${version}`}</Text>{' '}
+          <Text color="#737373">
+            │ Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>
+          </Text>
         </Text>
       </Box>
     );
   }
 
   return (
-    <Box
-      borderStyle="single"
-      borderColor="#3f3f46"
-      paddingX={1}
-      paddingY={0}
-      width="100%"
-      justifyContent="space-between"
-    >
-      <Box marginRight={2}>
-        <Text color="white">{SLINE_ASCII_LOGO}</Text>
-      </Box>
-      <Box flexDirection="column" justifyContent="center">
+    <Box flexDirection="column">
+      <Text color="white">{SLINE_ASCII_LOGO}</Text>
+      <Box marginTop={1} flexDirection="column">
         <Text bold color="white">
-          sline <Text color="gray">v{version}</Text>
+          sline CLI <Text color="#737373">{`v${version}`}</Text>
         </Text>
-        <Text color="#a3a3a3">Statusline Configuration Manager</Text>
         <Text color="#737373">
           Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>
         </Text>
-        <Text color="#525252">Target: Antigravity CLI (3-tier synced)</Text>
       </Box>
     </Box>
   );
 };
+
