@@ -15,7 +15,6 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ config, columns }) => 
 
   const mockPayload = {
     terminal_width: termWidth,
-    spread: true,
     model: { display_name: 'Gemini 3.5 Flash (High)' },
     context_usage: { percentage: 42 },
     agent_state: 'working',
@@ -24,7 +23,7 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ config, columns }) => 
     plan_tier: 'Ultra'
   };
 
-  const rendered = renderStatuslineSync(config, mockPayload, { spread: true });
+  const rendered = renderStatuslineSync(config, mockPayload, { spread: false });
 
   return (
     <Box

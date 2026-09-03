@@ -36,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
     return (
       <Box>
         <Text bold color="white">
-          sline CLI <Text color="#737373">{`v${version}`}</Text>{' '}
+          sline <Text color="#737373">{`v${version}`}</Text>{' '}
           <Text color="#737373">
             │ Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>
           </Text>
@@ -46,11 +46,11 @@ export const Header: React.FC<HeaderProps> = ({
   }
 
   return (
-    <Box flexDirection="column">
+    <Box flexDirection="row" alignItems="center">
       <Text color="white">{SLINE_ASCII_LOGO}</Text>
-      <Box marginTop={1} flexDirection="column">
+      <Box marginLeft={3} flexDirection="column" justifyContent="center">
         <Text bold color="white">
-          sline CLI <Text color="#737373">{`v${version}`}</Text>
+          sline <Text color="#737373">{`v${version}`}</Text>
         </Text>
         <Text color="#737373">
           Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>

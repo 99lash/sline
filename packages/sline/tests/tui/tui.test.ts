@@ -77,14 +77,14 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     // Verify outer box border is completely stripped
     expect(fullHeader.props.borderStyle).toBeUndefined();
     expect(fullHeader.props.borderColor).toBeUndefined();
-    expect(fullHeader.props.flexDirection).toBe('column');
+    expect(fullHeader.props.flexDirection).toBe('row');
 
     const fullSerialized = JSON.stringify(fullHeader);
     // Verify legacy "Target: Antigravity CLI" is removed
     expect(fullSerialized).not.toContain('Target: Antigravity CLI');
     expect(fullSerialized).not.toContain('Statusline Configuration Manager');
     // Verify Gemini CLI-style labels
-    expect(fullSerialized).toContain('sline CLI');
+    expect(fullSerialized).toContain('sline');
     expect(fullSerialized).toContain('v2.0.0');
     expect(fullSerialized).toContain('Preset:');
     expect(fullSerialized).toContain('minimal');
@@ -105,7 +105,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const compactSerialized = JSON.stringify(compactHeader);
     expect(compactSerialized).not.toContain('Target: Antigravity CLI');
-    expect(compactSerialized).toContain('sline CLI');
+    expect(compactSerialized).toContain('sline');
     expect(compactSerialized).toContain('v1.5.0');
     expect(compactSerialized).toContain('Preset:');
     expect(compactSerialized).toContain('default');
@@ -121,7 +121,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(defaultHeader.props.borderColor).toBeUndefined();
     const defaultSerialized = JSON.stringify(defaultHeader);
     expect(defaultSerialized).not.toContain('Target: Antigravity CLI');
-    expect(defaultSerialized).toContain('sline CLI');
+    expect(defaultSerialized).toContain('sline');
   });
 
   it('computes single-column dashboard layout for wide and compact terminals', () => {
@@ -462,7 +462,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
       debug: true
     });
 
-    expect(output).toContain('sline CLI');
+    expect(output).toContain('sline');
     expect(output).toContain('STATUSLINE PREVIEW:');
     expect(output).toContain('Model Name');
     expect(output).toContain('Quota');
