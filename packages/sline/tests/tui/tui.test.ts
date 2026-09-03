@@ -428,10 +428,11 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const spreadViaMeta = renderStatuslineSync(config, { terminal_width: termWidth, spread: true });
     expect(spreadViaMeta).toBe(spread);
 
-    // Verify LivePreview component element creation with config
-    const previewEl = React.createElement(LivePreview, { config });
+    // Verify LivePreview component element creation with config and optional columns
+    const previewEl = React.createElement(LivePreview, { config, columns: 90 });
     expect(previewEl.type).toBe(LivePreview);
     expect(previewEl.props.config).toBe(config);
+    expect(previewEl.props.columns).toBe(90);
   });
 });
 

@@ -20,12 +20,12 @@ export interface WrapOptions {
 }
 
 /**
- * Formats a single line of badges, optionally spreading them across separators to fill termWidth.
+ * Formats a single line of badges, optionally spreading them across separators to fill targetWidth.
  */
 function formatLineBadges(
   badges: string[],
   separator: string,
-  termWidth: number,
+  targetWidth: number,
   spread: boolean
 ): string {
   if (badges.length === 0) return '';
@@ -37,7 +37,7 @@ function formatLineBadges(
   }
 
   const visualWidth = getDisplayWidth(normalLine);
-  const remainingSpaces = termWidth - visualWidth;
+  const remainingSpaces = targetWidth - visualWidth;
   if (remainingSpaces <= 0) {
     return normalLine;
   }
@@ -70,12 +70,14 @@ export function smartWrap(items: string[], options: WrapOptions = {}): string[] 
   const indent = options.indent || '';
   const resetAtBreak = options.resetAtBreak !== false;
   const spread = options.spread ?? false;
+  const targetWidth = indent ? Math.max(1, termWidth - getDisplayWidth(indent)) : termWidth;
 
   if (mode === 'none') {
     const validItems = items.filter(item => item && item !== 'n' && item !== 'newline' && item !== '\n');
     if (validItems.length === 0) return [''];
-    const formatted = formatLineBadges(validItems, separator, termWidth, spread);
-    return [formatted ? (resetAtBreak ? formatted + RESET : formatted) : ''];
+    const formatted = formatLineBadges(validItems, separator, targetWidth, spread);
+    const line = formatted ? (resetAtBreak ? formatted + RESET : formatted) : '';
+    return [indent && line ? indent + line : line];
   }
 
   const lines: string[] = [];
@@ -89,7 +91,7 @@ export function smartWrap(items: string[], options: WrapOptions = {}): string[] 
     // Explicit hard line break
     if (item === 'n' || item === 'newline' || item === '\n') {
       if (currentBadges.length > 0) {
-        const formatted = formatLineBadges(currentBadges, separator, termWidth, spread);
+        const formatted = formatLineBadges(currentBadges, separator, targetWidth, spread);
         lines.push(resetAtBreak ? formatted + RESET : formatted);
         currentBadges = [];
         currentLine = '';
@@ -106,9 +108,9 @@ export function smartWrap(items: string[], options: WrapOptions = {}): string[] 
       const candidate = `${currentLine}${separator}${item}`;
       const candidateWidth = getDisplayWidth(candidate);
 
-      if (candidateWidth > termWidth) {
+      if (candidateWidth > targetWidth) {
         // Line full: flush current line and start new one
-        const formatted = formatLineBadges(currentBadges, separator, termWidth, spread);
+        const formatted = formatLineBadges(currentBadges, separator, targetWidth, spread);
         lines.push(resetAtBreak ? formatted + RESET : formatted);
         currentBadges = [item];
         currentLine = item;
@@ -120,7 +122,7 @@ export function smartWrap(items: string[], options: WrapOptions = {}): string[] 
   }
 
   if (currentBadges.length > 0) {
-    const formatted = formatLineBadges(currentBadges, separator, termWidth, spread);
+    const formatted = formatLineBadges(currentBadges, separator, targetWidth, spread);
     lines.push(resetAtBreak ? formatted + RESET : formatted);
   }
 

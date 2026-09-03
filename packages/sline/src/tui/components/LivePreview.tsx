@@ -5,11 +5,13 @@ import { renderStatuslineSync } from '../../hook/render.js';
 
 interface LivePreviewProps {
   config: SlineConfig;
+  columns?: number;
 }
 
-export const LivePreview: React.FC<LivePreviewProps> = ({ config }) => {
+export const LivePreview: React.FC<LivePreviewProps> = ({ config, columns }) => {
   const { stdout } = useStdout();
-  const termWidth = Math.max(40, (stdout?.columns || 80) - 4);
+  const effectiveCols = columns ?? stdout?.columns ?? 80;
+  const termWidth = Math.max(40, effectiveCols - 6);
 
   const mockPayload = {
     terminal_width: termWidth,

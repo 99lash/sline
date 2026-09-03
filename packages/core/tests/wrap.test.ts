@@ -91,4 +91,55 @@ describe('wrap formatter', () => {
     expect(lines[0]).toContain('\x1b[32m[ Green Badge ]\x1b[0m');
     expect(lines[0]).toContain('\x1b[34m[ Blue Badge ]\x1b[0m');
   });
+
+  it('does not throw (no division by zero) and preserves badge for single-item line with spread true', () => {
+    const items = ['[ Model: Claude ]'];
+    const termWidth = 60;
+    let lines: string[] = [];
+    expect(() => {
+      lines = smartWrap(items, { termWidth, spread: true });
+    }).not.toThrow();
+    expect(lines.length).toBe(1);
+    expect(lines[0]).toContain('[ Model: Claude ]');
+
+    const linesNoReset = smartWrap(items, { termWidth, spread: true, resetAtBreak: false });
+    expect(linesNoReset[0]).toBe('[ Model: Claude ]');
+  });
+
+  it('correctly computes display width matching termWidth for CJK / wide characters with spread true', () => {
+    const items = ['[ 🤖 模型: Claude 3.7 Sonnet ]', '[ 📊 額度: 86% ]'];
+    const termWidth = 60;
+    const lines = smartWrap(items, { termWidth, spread: true });
+    expect(lines.length).toBe(1);
+    expect(getDisplayWidth(lines[0]!)).toBe(termWidth);
+    expect(lines[0]).toContain('模型');
+    expect(lines[0]).toContain('額度');
+  });
+
+  it('handles empty badges array with spread true', () => {
+    expect(() => {
+      const lines = smartWrap([], { termWidth: 60, spread: true });
+      expect(lines).toEqual([]);
+    }).not.toThrow();
+
+    expect(() => {
+      const line = formatStatusLine([], { termWidth: 60, spread: true });
+      expect(line).toBe('');
+    }).not.toThrow();
+
+    expect(() => {
+      const linesNone = smartWrap([], { mode: 'none', termWidth: 60, spread: true });
+      expect(linesNone).toEqual(['']);
+    }).not.toThrow();
+  });
+
+  it('deducts indent width from targetWidth so indented line does not overflow termWidth', () => {
+    const items = ['[ 🤖 Model: Claude ]', '[ 📊 Quota: 86% ]'];
+    const termWidth = 50;
+    const indent = '    '; // 4 columns
+    const lines = smartWrap(items, { termWidth, indent, spread: true });
+    expect(lines.length).toBe(1);
+    expect(getDisplayWidth(lines[0]!)).toBe(termWidth);
+    expect(lines[0]!.startsWith(indent)).toBe(true);
+  });
 });
