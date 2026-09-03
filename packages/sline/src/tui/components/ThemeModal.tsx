@@ -13,15 +13,15 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({ config, selectedIndex })
   return (
     <Box
       flexDirection="column"
-      borderStyle="double"
-      borderColor="#5cdb6d"
+      borderStyle="single"
+      borderColor="#3f3f46"
       paddingX={2}
       paddingY={1}
       width="80%"
     >
       <Box marginBottom={1}>
-        <Text bold color="#5cdb6d">
-          🎨 Select a Color Theme:
+        <Text bold color="white">
+          Select a Color Theme:
         </Text>
       </Box>
 
@@ -34,22 +34,22 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({ config, selectedIndex })
           <Box key={key}>
             <Text
               bold={isSelected}
-              color={isSelected ? '#57caff' : isActive ? '#5cdb6d' : 'white'}
+              color={isSelected ? 'white' : '#d4d4d4'}
             >
               {isSelected ? '❯ ' : '  '}
               {key.padEnd(20)}{' '}
-              <Text color="gray">
+              <Text color="#737373">
                 ({t?.displayName || key})
               </Text>
-              {isActive ? ' (active)' : ''}
+              {isActive && <Text color="#737373"> (active)</Text>}
             </Text>
           </Box>
         );
       })}
 
       <Box marginTop={1}>
-        <Text color="gray">
-          [↑/↓] Navigate   [Enter] Select Theme   [Esc] Cancel
+        <Text color="#525252">
+          [↑/↓] Navigate   [Enter] Select   [Esc] Cancel
         </Text>
       </Box>
     </Box>

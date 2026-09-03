@@ -9,23 +9,31 @@ export * from './components/LivePreview.js';
 export * from './components/WidgetList.js';
 export * from './components/Inspector.js';
 export * from './components/Footer.js';
+export * from './components/ThemeModal.js';
 export * from './components/PresetModal.js';
+export * from './components/SeparatorModal.js';
+export * from './components/LanguageModal.js';
 export * from './components/OnboardingWizard.js';
 
 /**
- * Computes split-panel dimensions for dashboard layout based on terminal size.
+ * Computes single-column layout dimensions for dashboard layout based on terminal size.
  */
 export function computeDashboardLayout(termWidth: number = 120, termHeight: number = 32): {
   leftWidth: number;
   rightWidth: number;
+  contentWidth: number;
+  width: number;
   height: number;
   isCompact: boolean;
 } {
   const leftWidth = Math.floor(termWidth * 0.5);
   const rightWidth = termWidth - leftWidth - 2;
+  const contentWidth = termWidth;
   return {
     leftWidth,
     rightWidth,
+    contentWidth,
+    width: contentWidth,
     height: Math.max(10, termHeight - 6),
     isCompact: termWidth < 80
   };
@@ -63,11 +71,13 @@ export function handlePromptInput(input: string): { isEscape: boolean; action: s
 }
 
 /**
- * Keybinding state dispatcher helper.
+ * Keybinding state dispatcher helper for single-column navigation.
  */
 export function dispatchKey(key: string, state: any): any {
-  if (key === 'up') return { ...state, cursor: Math.max(0, (state.cursor || 0) - 1) };
-  if (key === 'down') return { ...state, cursor: (state.cursor || 0) + 1 };
+  if (key === 'up' || key === 'k') return { ...state, cursor: Math.max(0, (state.cursor || 0) - 1) };
+  if (key === 'down' || key === 'j') return { ...state, cursor: (state.cursor || 0) + 1 };
+  if (key === 'K' || key === 'shift+up') return { ...state, reordered: 'up' };
+  if (key === 'J' || key === 'shift+down') return { ...state, reordered: 'down' };
   if (key === 'tab') return { ...state, activePane: state.activePane === 'left' ? 'right' : 'left' };
   if (key === 'space') return { ...state, toggled: !state.toggled };
   if (key === 'q') return { ...state, shouldQuit: true };

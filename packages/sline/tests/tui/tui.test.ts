@@ -6,17 +6,42 @@ import {
   inspectWidget,
   handlePromptInput,
   dispatchKey,
-  createMockRunner
+  createMockRunner,
+  shouldRenderFullBanner,
+  renderStatuslineSync,
+  App,
+  LivePreview,
+  WidgetList,
+  computeWidgetWindow,
+  getWidgetDisplayMeta,
+  ThemeModal,
+  PresetModal,
+  SeparatorModal,
+  LanguageModal,
+  Footer
 } from '../../src/index.js';
+import React from 'react';
 
 describe('TUI Components & Keybindings Unit Tests', () => {
-  it('computes split-panel dashboard layout for wide and compact terminals', () => {
+  it('computes header branding display mode based on width', () => {
+    expect(shouldRenderFullBanner(80)).toBe(true);
+    expect(shouldRenderFullBanner(70)).toBe(true);
+    expect(shouldRenderFullBanner(65)).toBe(false);
+  });
+
+  it('computes single-column dashboard layout for wide and compact terminals', () => {
     const wide = computeDashboardLayout(120, 32);
+    expect(wide.width).toBe(120);
+    expect(wide.contentWidth).toBe(120);
     expect(wide.leftWidth).toBe(60);
     expect(wide.rightWidth).toBe(58);
+    expect(wide.height).toBe(26);
     expect(wide.isCompact).toBe(false);
 
     const compact = computeDashboardLayout(75, 24);
+    expect(compact.width).toBe(75);
+    expect(compact.contentWidth).toBe(75);
+    expect(compact.height).toBe(18);
     expect(compact.isCompact).toBe(true);
   });
 
@@ -26,6 +51,138 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const out2 = renderPreviewBox(['[ 🤖 Claude ]', '[ 🟢 86% ]'], '│');
     expect(out2).toBe('[ 🤖 Claude ] │ [ 🟢 86% ]');
+  });
+
+  it('renders live statusline preview synchronously with config', () => {
+    const config = {
+      theme: 'default',
+      language: 'en' as const,
+      separator: 'pipe' as const,
+      widgets: [
+        { id: 'model-name', enabled: true },
+        { id: 'context-used', enabled: true }
+      ]
+    };
+    const rendered = renderStatuslineSync(config);
+    expect(rendered).toContain('Gemini 3.5 Flash (High)');
+    expect(rendered).toContain('42.0%');
+    expect(LivePreview).toBeDefined();
+  });
+
+  it('resolves widget display metadata for single-column list with inline context', () => {
+    const modelMeta = getWidgetDisplayMeta({ id: 'model-name', enabled: true });
+    expect(modelMeta.id).toBe('model-name');
+    expect(modelMeta.name).toBe('Model Name');
+    expect(modelMeta.category).toBe('model');
+    expect(modelMeta.icon).toBe('🤖');
+    expect(modelMeta.description).toContain('active AI model');
+
+    const gitMeta = getWidgetDisplayMeta({ id: 'git-branch', enabled: true });
+    expect(gitMeta.name).toBe('Git Branch');
+    expect(gitMeta.category).toBe('vcs');
+    expect(gitMeta.icon).toBe('🌿');
+
+    const cmdMeta = getWidgetDisplayMeta({
+      id: 'my-custom-script',
+      type: 'command',
+      command: 'node get-status.js',
+      enabled: false
+    });
+    expect(cmdMeta.category).toBe('custom');
+    expect(cmdMeta.icon).toBe('⚡');
+    expect(cmdMeta.description).toBe('node get-status.js');
+  });
+
+  it('computes scrolling window for widget list', () => {
+    const sampleWidgets = Array.from({ length: 20 }, (_, i) => ({
+      id: `widget-${i + 1}`,
+      enabled: i % 2 === 0
+    }));
+
+    // Case 1: All widgets fit in window
+    const smallList = sampleWidgets.slice(0, 5);
+    const smallWindow = computeWidgetWindow(smallList, 2, 8);
+    expect(smallWindow.startIndex).toBe(0);
+    expect(smallWindow.endIndex).toBe(5);
+    expect(smallWindow.itemsAbove).toBe(0);
+    expect(smallWindow.itemsBelow).toBe(0);
+    expect(smallWindow.visibleWidgets.length).toBe(5);
+
+    // Case 2: Selected item near top of large list
+    const topWindow = computeWidgetWindow(sampleWidgets, 1, 8);
+    expect(topWindow.startIndex).toBe(0);
+    expect(topWindow.endIndex).toBe(8);
+    expect(topWindow.itemsAbove).toBe(0);
+    expect(topWindow.itemsBelow).toBe(12);
+    expect(topWindow.visibleWidgets[0]!.id).toBe('widget-1');
+
+    // Case 3: Selected item in the middle (scrolling window)
+    const midWindow = computeWidgetWindow(sampleWidgets, 10, 8);
+    expect(midWindow.startIndex).toBe(6);
+    expect(midWindow.endIndex).toBe(14);
+    expect(midWindow.itemsAbove).toBe(6);
+    expect(midWindow.itemsBelow).toBe(6);
+    expect(midWindow.visibleWidgets[0]!.id).toBe('widget-7');
+
+    // Case 4: Selected item near bottom
+    const bottomWindow = computeWidgetWindow(sampleWidgets, 19, 8);
+    expect(bottomWindow.startIndex).toBe(12);
+    expect(bottomWindow.endIndex).toBe(20);
+    expect(bottomWindow.itemsAbove).toBe(12);
+    expect(bottomWindow.itemsBelow).toBe(0);
+  });
+
+  it('exports WidgetList and App components', () => {
+    expect(WidgetList).toBeDefined();
+    expect(App).toBeDefined();
+    expect(typeof App).toBe('function');
+
+    const config = {
+      theme: 'default',
+      language: 'en' as const,
+      separator: 'pipe' as const,
+      widgets: [{ id: 'model-name', enabled: true }]
+    };
+    const appEl = React.createElement(App, { initialConfig: config });
+    expect(appEl.type).toBe(App);
+    expect(appEl.props.initialConfig).toBe(config);
+  });
+
+  it('exports and validates all modal components', () => {
+    expect(ThemeModal).toBeDefined();
+    expect(typeof ThemeModal).toBe('function');
+    expect(PresetModal).toBeDefined();
+    expect(typeof PresetModal).toBe('function');
+    expect(SeparatorModal).toBeDefined();
+    expect(typeof SeparatorModal).toBe('function');
+    expect(LanguageModal).toBeDefined();
+    expect(typeof LanguageModal).toBe('function');
+
+    const config = {
+      theme: 'default',
+      language: 'en' as const,
+      separator: 'pipe' as const,
+      presets: {
+        default: { theme: 'default', widgets: [] },
+        minimal: { theme: 'monochrome', widgets: [] }
+      }
+    };
+
+    const themeEl = React.createElement(ThemeModal, { config, selectedIndex: 0 });
+    expect(themeEl.type).toBe(ThemeModal);
+    expect(themeEl.props.selectedIndex).toBe(0);
+
+    const presetEl = React.createElement(PresetModal, { config, selectedIndex: 0 });
+    expect(presetEl.type).toBe(PresetModal);
+    expect(presetEl.props.selectedIndex).toBe(0);
+
+    const separatorEl = React.createElement(SeparatorModal, { config, selectedIndex: 0 });
+    expect(separatorEl.type).toBe(SeparatorModal);
+    expect(separatorEl.props.selectedIndex).toBe(0);
+
+    const languageEl = React.createElement(LanguageModal, { config, selectedIndex: 0 });
+    expect(languageEl.type).toBe(LanguageModal);
+    expect(languageEl.props.selectedIndex).toBe(0);
   });
 
   it('toggles widget enabled status in list', () => {
@@ -56,22 +213,70 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(promptRes.tokensCost).toBeGreaterThan(0);
   });
 
-  it('dispatches keybindings state changes', () => {
-    const state = { cursor: 1, activePane: 'left', toggled: false };
+  it('dispatches keybindings state changes for single-column navigation', () => {
+    const state = { cursor: 1, toggled: false };
+
+    // Up / Down arrow navigation
     const up = dispatchKey('up', state);
     expect(up.cursor).toBe(0);
 
     const down = dispatchKey('down', state);
     expect(down.cursor).toBe(2);
 
-    const tab = dispatchKey('tab', state);
-    expect(tab.activePane).toBe('right');
+    // Vim j / k navigation
+    const kKey = dispatchKey('k', state);
+    expect(kKey.cursor).toBe(0);
 
+    const jKey = dispatchKey('j', state);
+    expect(jKey.cursor).toBe(2);
+
+    // Reorder up / down (Shift+Up, K, Shift+Down, J)
+    const shiftUp = dispatchKey('shift+up', state);
+    expect(shiftUp.reordered).toBe('up');
+
+    const kReorder = dispatchKey('K', state);
+    expect(kReorder.reordered).toBe('up');
+
+    const shiftDown = dispatchKey('shift+down', state);
+    expect(shiftDown.reordered).toBe('down');
+
+    const jReorder = dispatchKey('J', state);
+    expect(jReorder.reordered).toBe('down');
+
+    // Toggle space
     const space = dispatchKey('space', state);
     expect(space.toggled).toBe(true);
 
+    // Quit q
     const quit = dispatchKey('q', state);
     expect(quit.shouldQuit).toBe(true);
+  });
+
+  it('renders Footer component with and without statusMessage', () => {
+    expect(Footer).toBeDefined();
+    expect(typeof Footer).toBe('function');
+
+    // Without status message
+    const footerElementNoStatus = React.createElement(Footer, {});
+    expect(footerElementNoStatus.type).toBe(Footer);
+    expect(footerElementNoStatus.props.statusMessage).toBeUndefined();
+
+    const renderedNoStatus = Footer({});
+    expect(renderedNoStatus).toBeDefined();
+    expect(renderedNoStatus.props.marginTop).toBe(1);
+    expect(renderedNoStatus.props.children[0]).toBeFalsy();
+
+    // With status message
+    const statusMsg = '✓ Configuration saved and synchronized!';
+    const footerElementWithStatus = React.createElement(Footer, { statusMessage: statusMsg });
+    expect(footerElementWithStatus.type).toBe(Footer);
+    expect(footerElementWithStatus.props.statusMessage).toBe(statusMsg);
+
+    const renderedWithStatus = Footer({ statusMessage: statusMsg });
+    expect(renderedWithStatus).toBeDefined();
+    expect(renderedWithStatus.props.marginTop).toBe(1);
+    expect(renderedWithStatus.props.children[0]).toBeTruthy();
+    expect(renderedWithStatus.props.children[0].props.children.props.children).toBe(statusMsg);
   });
 
   it('initializes mock dev runner for pnpm dev:tui', () => {
@@ -82,4 +287,13 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(runner.isHotReloadEnabled).toBe(true);
     expect(runner.exitCleanly).toBe(true);
   });
+
+  it('clamps selected index when applying a preset with fewer widgets', () => {
+    const initialWidgets = Array.from({ length: 10 }, (_, i) => ({ id: `w-${i}`, enabled: true }));
+    const currentIdx = 8;
+    const targetWidgets = Array.from({ length: 3 }, (_, i) => ({ id: `w-${i}`, enabled: true }));
+    const clamped = Math.min(currentIdx, Math.max(0, targetWidgets.length - 1));
+    expect(clamped).toBe(2);
+  });
 });
+

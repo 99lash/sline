@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 
-interface FooterProps {
+export interface FooterProps {
   statusMessage?: string;
 }
 
@@ -10,21 +10,21 @@ export const Footer: React.FC<FooterProps> = ({ statusMessage }) => {
     <Box flexDirection="column" marginTop={1}>
       {statusMessage && (
         <Box marginBottom={0}>
-          <Text bold color="#5cdb6d">
+          <Text bold color="white">
             {statusMessage}
           </Text>
         </Box>
       )}
       <Box justifyContent="space-between" width="100%">
-        <Text color="gray">
-          <Text color="#57caff">[Space]</Text> Toggle{'  '}
-          <Text color="#57caff">[Shift+↑/↓]</Text> Reorder{'  '}
-          <Text color="#57caff">[L]</Text> Lang{'  '}
-          <Text color="#57caff">[X]</Text> Sep{'  '}
-          <Text color="#57caff">[T]</Text> Theme{'  '}
-          <Text color="#57caff">[P]</Text> Presets{'  '}
-          <Text color="#57caff">[S]</Text> Save{'  '}
-          <Text color="#ff7daf">[Q]</Text> Quit
+        <Text>
+          <Text bold color="white">[Space]</Text> <Text color="#737373">Toggle</Text>{'  '}
+          <Text bold color="white">[Shift+↑/↓]</Text> <Text color="#737373">Reorder</Text>{'  '}
+          <Text bold color="white">[T]</Text> <Text color="#737373">Theme</Text>{'  '}
+          <Text bold color="white">[P]</Text> <Text color="#737373">Presets</Text>{'  '}
+          <Text bold color="white">[X]</Text> <Text color="#737373">Sep</Text>{'  '}
+          <Text bold color="white">[L]</Text> <Text color="#737373">Lang</Text>{'  '}
+          <Text bold color="white">[S]</Text> <Text color="#737373">Save</Text>{'  '}
+          <Text bold color="white">[Q]</Text> <Text color="#737373">Quit</Text>
         </Text>
       </Box>
     </Box>

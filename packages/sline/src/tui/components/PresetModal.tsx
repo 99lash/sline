@@ -13,15 +13,15 @@ export const PresetModal: React.FC<PresetModalProps> = ({ config, selectedIndex 
   return (
     <Box
       flexDirection="column"
-      borderStyle="double"
-      borderColor="#ffd427"
+      borderStyle="single"
+      borderColor="#3f3f46"
       paddingX={2}
       paddingY={1}
       width="80%"
     >
       <Box marginBottom={1}>
-        <Text bold color="#ffd427">
-          ★ Select a Statusline Preset:
+        <Text bold color="white">
+          Select a Statusline Preset:
         </Text>
       </Box>
 
@@ -35,19 +35,19 @@ export const PresetModal: React.FC<PresetModalProps> = ({ config, selectedIndex 
           <Box key={name}>
             <Text
               bold={isSelected}
-              color={isSelected ? '#57caff' : isActive ? '#5cdb6d' : 'white'}
+              color={isSelected ? 'white' : '#d4d4d4'}
             >
               {isSelected ? '❯ ' : '  '}
-              {name.padEnd(16)} <Text color="gray">[Theme: {theme}]</Text>
-              {isActive ? ' (active)' : ''}
+              {name.padEnd(16)} <Text color="#737373">[Theme: {theme}]</Text>
+              {isActive && <Text color="#737373"> (active)</Text>}
             </Text>
           </Box>
         );
       })}
 
       <Box marginTop={1}>
-        <Text color="gray">
-          [Enter] Apply Preset   [Esc] Cancel
+        <Text color="#525252">
+          [↑/↓] Navigate   [Enter] Select   [Esc] Cancel
         </Text>
       </Box>
     </Box>
