@@ -2,50 +2,6 @@ import React from 'react';
 import { Box, Text } from 'ink';
 import { STANDARD_WIDGETS, type WidgetConfig } from '@sline/core';
 
-export const WIDGET_ICONS: Record<string, string> = {
-  'model-name': '🤖',
-  'quota': '⏳',
-  'quota-reset-countdown': '⏱️',
-  'quota-weekly': '📊',
-  'quota-weekly-countdown': '⌛',
-  'context-used': '🧠',
-  'token-count': '🔢',
-  'git-branch': '🌿',
-  'vcs-dirty': '📝',
-  'vcs-type': '📦',
-  'memory-usage': '💾',
-  'sandbox-status': '🛡️',
-  'background-tasks': '⚙️',
-  'cli-version': '🏷️',
-  'agent-state': '⚡',
-  'agent-profile': '👤',
-  'tool-confirmation': '🔔',
-  'pending-input': '💬',
-  'subagents': '👥',
-  'artifacts': '📁',
-  'conversation-id': '🆔',
-  'mode': '🎯',
-  'account-email': '📧',
-  'plan-tier': '💎',
-  'project-path': '📂',
-  'project-full-path': '🗂️',
-  'newline': '↵',
-  'newline-alias': '↵',
-};
-
-export const CATEGORY_ICONS: Record<string, string> = {
-  model: '🤖',
-  quota: '⏳',
-  context: '🧠',
-  vcs: '🌿',
-  system: '💾',
-  agent: '⚡',
-  account: '👤',
-  project: '📂',
-  custom: '⚡',
-  layout: '↵',
-};
-
 export interface WidgetDisplayMeta {
   id: string;
   name: string;
@@ -60,7 +16,6 @@ export function getWidgetDisplayMeta(widget: WidgetConfig): WidgetDisplayMeta {
     : (STANDARD_WIDGETS as Record<string, any>)[widget.id];
 
   const category = meta?.category || (widget.type === 'command' ? 'custom' : 'widget');
-  const icon = (meta as any)?.icon || WIDGET_ICONS[widget.id] || CATEGORY_ICONS[category] || (widget.type === 'command' ? '⚡' : '•');
   const name = meta?.displayName || (meta as any)?.name || widget.id;
   const description = meta?.description || (widget.type === 'command' ? (widget as any).command || 'Custom shell command widget' : name);
 
@@ -69,7 +24,7 @@ export function getWidgetDisplayMeta(widget: WidgetConfig): WidgetDisplayMeta {
     name,
     category,
     description,
-    icon
+    icon: ''
   };
 }
 
@@ -145,8 +100,6 @@ export const WidgetList: React.FC<WidgetListProps> = ({
   return (
     <Box
       flexDirection="column"
-      borderStyle="single"
-      borderColor="#3f3f46"
       paddingX={1}
       width={width}
     >
@@ -172,18 +125,7 @@ export const WidgetList: React.FC<WidgetListProps> = ({
         if (isSelected) {
           return (
             <Box key={w.id || globalIdx} flexDirection="column">
-              <Box>
-                <Text bold color="white">
-                  ❯{' '}
-                  <Text color={w.enabled ? 'white' : '#525252'} bold={w.enabled}>
-                    {check}
-                  </Text>{' '}
-                  {num}. {meta.icon} {meta.name || w.id}{' '}
-                </Text>
-                <Text color={w.enabled ? '#737373' : '#525252'}>
-                  {w.enabled ? '[enabled]' : '[disabled]'}
-                </Text>
-              </Box>
+              <Text bold color="white">{isSelected ? '❯ ' : '  '}{check} {num}. {meta.name || w.id}</Text>
               <Box paddingLeft={2}>
                 <Text color="#737373">
                   ↳ Category: <Text color="#a3a3a3">{meta.category}</Text> │ <Text color="#a3a3a3">{meta.description || meta.name}</Text>
@@ -195,9 +137,7 @@ export const WidgetList: React.FC<WidgetListProps> = ({
 
         return (
           <Box key={w.id || globalIdx}>
-            <Text color={w.enabled ? '#d4d4d4' : '#525252'}>
-              {'  '}{check} {num}. {meta.icon} {meta.name || w.id}
-            </Text>
+            <Text color={w.enabled ? '#d4d4d4' : '#525252'}>{'  '}{check} {num}. {meta.name || w.id}</Text>
           </Box>
         );
       })}

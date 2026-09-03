@@ -74,13 +74,15 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(modelMeta.id).toBe('model-name');
     expect(modelMeta.name).toBe('Model Name');
     expect(modelMeta.category).toBe('model');
-    expect(modelMeta.icon).toBe('🤖');
+    expect(modelMeta.icon).toBe('');
+    expect(modelMeta.icon).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(modelMeta.description).toContain('active AI model');
 
     const gitMeta = getWidgetDisplayMeta({ id: 'git-branch', enabled: true });
     expect(gitMeta.name).toBe('Git Branch');
     expect(gitMeta.category).toBe('vcs');
-    expect(gitMeta.icon).toBe('🌿');
+    expect(gitMeta.icon).toBe('');
+    expect(gitMeta.icon).not.toMatch(/\p{Extended_Pictographic}/u);
 
     const cmdMeta = getWidgetDisplayMeta({
       id: 'my-custom-script',
@@ -89,7 +91,8 @@ describe('TUI Components & Keybindings Unit Tests', () => {
       enabled: false
     });
     expect(cmdMeta.category).toBe('custom');
-    expect(cmdMeta.icon).toBe('⚡');
+    expect(cmdMeta.icon).toBe('');
+    expect(cmdMeta.icon).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(cmdMeta.description).toBe('node get-status.js');
   });
 
@@ -146,6 +149,32 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const appEl = React.createElement(App, { initialConfig: config });
     expect(appEl.type).toBe(App);
     expect(appEl.props.initialConfig).toBe(config);
+  });
+
+  it('renders WidgetList without emojis and strips box border', () => {
+    const widgets = [
+      { id: 'model-name', enabled: true },
+      { id: 'git-branch', enabled: false },
+      { id: 'quota', enabled: true }
+    ];
+
+    const rendered = WidgetList({
+      widgets,
+      selectedIndex: 0,
+      width: 60
+    });
+
+    expect(rendered).toBeDefined();
+    // Verify outer box border is stripped
+    expect(rendered.props.borderStyle).toBeUndefined();
+    expect(rendered.props.borderColor).toBeUndefined();
+
+    // Verify WidgetList renders without emojis
+    const serialized = JSON.stringify(rendered);
+    expect(serialized).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(serialized).toContain('Model Name');
+    expect(serialized).toContain('Git Branch');
+    expect(serialized).toContain('Quota');
   });
 
   it('exports and validates all modal components', () => {
