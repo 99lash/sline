@@ -22,15 +22,15 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ config }) => {
   return (
     <Box
       flexDirection="column"
-      borderStyle="round"
-      borderColor="#ff7daf"
+      borderStyle="single"
+      borderColor="#3f3f46"
       paddingX={1}
       paddingY={0}
       width="100%"
       marginBottom={1}
     >
-      <Text bold color="#ffd427">
-        ❯ LIVE STATUSLINE PREVIEW:
+      <Text bold color="white">
+        ❯ STATUSLINE PREVIEW:
       </Text>
       <Box marginY={0}>
         <Text>{rendered}</Text>

@@ -7,7 +7,9 @@ import {
   handlePromptInput,
   dispatchKey,
   createMockRunner,
-  shouldRenderFullBanner
+  shouldRenderFullBanner,
+  renderStatuslineSync,
+  LivePreview
 } from '../../src/index.js';
 
 describe('TUI Components & Keybindings Unit Tests', () => {
@@ -33,6 +35,22 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const out2 = renderPreviewBox(['[ 🤖 Claude ]', '[ 🟢 86% ]'], '│');
     expect(out2).toBe('[ 🤖 Claude ] │ [ 🟢 86% ]');
+  });
+
+  it('renders live statusline preview synchronously with config', () => {
+    const config = {
+      theme: 'default',
+      language: 'en' as const,
+      separator: 'pipe' as const,
+      widgets: [
+        { id: 'model-name', enabled: true },
+        { id: 'context-used', enabled: true }
+      ]
+    };
+    const rendered = renderStatuslineSync(config);
+    expect(rendered).toContain('Gemini 3.5 Flash (High)');
+    expect(rendered).toContain('42.0%');
+    expect(LivePreview).toBeDefined();
   });
 
   it('toggles widget enabled status in list', () => {
