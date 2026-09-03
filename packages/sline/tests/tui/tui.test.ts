@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   computeDashboardLayout,
   renderPreviewBox,
@@ -18,15 +18,118 @@ import {
   PresetModal,
   SeparatorModal,
   LanguageModal,
-  Footer
+  Footer,
+  Header,
+  SLINE_ASCII_LOGO
 } from '../../src/index.js';
 import React from 'react';
+
+vi.mock('ink', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('ink')>();
+  return {
+    ...actual,
+    useStdout: vi.fn(() => ({
+      stdout: {
+        columns: 80,
+        rows: 24,
+        write: () => true
+      }
+    }))
+  };
+});
 
 describe('TUI Components & Keybindings Unit Tests', () => {
   it('computes header branding display mode based on width', () => {
     expect(shouldRenderFullBanner(80)).toBe(true);
     expect(shouldRenderFullBanner(70)).toBe(true);
     expect(shouldRenderFullBanner(65)).toBe(false);
+  });
+
+  it('validates corrected SLINE_ASCII_LOGO typography and line count', () => {
+    const lines = SLINE_ASCII_LOGO.split('\n');
+    expect(lines.length).toBe(8);
+
+    // Verify no floating artifact above "s"
+    expect(lines[0]).not.toContain('▗▄▖');
+    expect(lines[1]).not.toContain('▝▜▌');
+
+    // Verify clean tall "l" stem (aligned at column index 6)
+    expect(lines[0].startsWith('      ▐▌')).toBe(true);
+    expect(lines[1].startsWith('      ▐▌')).toBe(true);
+    expect(lines[2].startsWith('▗▟██▖ ▐▌')).toBe(true);
+    expect(lines[3].startsWith('▐▙▄▖▘ ▐▌')).toBe(true);
+    expect(lines[4].startsWith(' ▀▀█▖ ▐▌')).toBe(true);
+    expect(lines[5].startsWith('▐▄▄▟▌ ▐▙▄')).toBe(true);
+
+    // Verify bottom border underline
+    expect(lines[7]).toContain('▀▀▀▀▀');
+  });
+
+  it('renders Header with borderless layout and without legacy target sync line', () => {
+    // 1. Full banner (columns >= 70)
+    const fullHeader = Header({
+      activePreset: 'minimal',
+      theme: 'antigravity-neon',
+      language: 'zh-tw',
+      version: '2.0.0',
+      columns: 80
+    });
+    expect(fullHeader).toBeDefined();
+    // Verify outer box border is completely stripped
+    expect(fullHeader.props.borderStyle).toBeUndefined();
+    expect(fullHeader.props.borderColor).toBeUndefined();
+    expect(fullHeader.props.flexDirection).toBe('row');
+
+    const fullSerialized = JSON.stringify(fullHeader);
+    // Verify legacy "Target: Antigravity CLI" is removed
+    expect(fullSerialized).not.toContain('Target: Antigravity CLI');
+    expect(fullSerialized).not.toContain('Statusline Configuration Manager');
+    // Verify Gemini CLI-style labels
+    expect(fullSerialized).toContain('sline');
+    expect(fullSerialized).toContain('v2.0.0');
+    expect(fullSerialized).toContain('Preset:');
+    expect(fullSerialized).toContain('minimal');
+    expect(fullSerialized).toContain('Theme:');
+    expect(fullSerialized).toContain('antigravity-neon');
+    expect(fullSerialized).toContain('Lang:');
+    expect(fullSerialized).toContain('zh-tw');
+
+    // 2. Compact banner (columns < 70)
+    const compactHeader = Header({
+      activePreset: 'default',
+      theme: 'dracula',
+      language: 'ja',
+      version: '1.5.0',
+      columns: 60
+    });
+    expect(compactHeader).toBeDefined();
+    // Verify outer box border is completely stripped
+    expect(compactHeader.props.borderStyle).toBeUndefined();
+    expect(compactHeader.props.borderColor).toBeUndefined();
+
+    const compactSerialized = JSON.stringify(compactHeader);
+    expect(compactSerialized).not.toContain('Target: Antigravity CLI');
+    expect(compactSerialized).toContain('sline');
+    expect(compactSerialized).toContain('v1.5.0');
+    expect(compactSerialized).toContain('Preset:');
+    expect(compactSerialized).toContain('default');
+    expect(compactSerialized).toContain('Theme:');
+    expect(compactSerialized).toContain('dracula');
+    expect(compactSerialized).toContain('Lang:');
+    expect(compactSerialized).toContain('ja');
+
+    // 3. Default fallback without explicit columns (defaults to full banner at 80 cols and en lang)
+    const defaultHeader = Header({
+      activePreset: 'default'
+    });
+    expect(defaultHeader).toBeDefined();
+    expect(defaultHeader.props.borderStyle).toBeUndefined();
+    expect(defaultHeader.props.borderColor).toBeUndefined();
+    const defaultSerialized = JSON.stringify(defaultHeader);
+    expect(defaultSerialized).not.toContain('Target: Antigravity CLI');
+    expect(defaultSerialized).toContain('sline');
+    expect(defaultSerialized).toContain('Lang:');
+    expect(defaultSerialized).toContain('en');
   });
 
   it('computes single-column dashboard layout for wide and compact terminals', () => {
@@ -74,13 +177,15 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(modelMeta.id).toBe('model-name');
     expect(modelMeta.name).toBe('Model Name');
     expect(modelMeta.category).toBe('model');
-    expect(modelMeta.icon).toBe('🤖');
+    expect(modelMeta.icon).toBe('');
+    expect(modelMeta.icon).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(modelMeta.description).toContain('active AI model');
 
     const gitMeta = getWidgetDisplayMeta({ id: 'git-branch', enabled: true });
     expect(gitMeta.name).toBe('Git Branch');
     expect(gitMeta.category).toBe('vcs');
-    expect(gitMeta.icon).toBe('🌿');
+    expect(gitMeta.icon).toBe('');
+    expect(gitMeta.icon).not.toMatch(/\p{Extended_Pictographic}/u);
 
     const cmdMeta = getWidgetDisplayMeta({
       id: 'my-custom-script',
@@ -89,7 +194,8 @@ describe('TUI Components & Keybindings Unit Tests', () => {
       enabled: false
     });
     expect(cmdMeta.category).toBe('custom');
-    expect(cmdMeta.icon).toBe('⚡');
+    expect(cmdMeta.icon).toBe('');
+    expect(cmdMeta.icon).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(cmdMeta.description).toBe('node get-status.js');
   });
 
@@ -146,6 +252,32 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const appEl = React.createElement(App, { initialConfig: config });
     expect(appEl.type).toBe(App);
     expect(appEl.props.initialConfig).toBe(config);
+  });
+
+  it('renders WidgetList without emojis and strips box border', () => {
+    const widgets = [
+      { id: 'model-name', enabled: true },
+      { id: 'git-branch', enabled: false },
+      { id: 'quota', enabled: true }
+    ];
+
+    const rendered = WidgetList({
+      widgets,
+      selectedIndex: 0,
+      width: 60
+    });
+
+    expect(rendered).toBeDefined();
+    // Verify outer box border is stripped
+    expect(rendered.props.borderStyle).toBeUndefined();
+    expect(rendered.props.borderColor).toBeUndefined();
+
+    // Verify WidgetList renders without emojis
+    const serialized = JSON.stringify(rendered);
+    expect(serialized).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(serialized).toContain('Model Name');
+    expect(serialized).toContain('Git Branch');
+    expect(serialized).toContain('Quota');
   });
 
   it('exports and validates all modal components', () => {
@@ -252,7 +384,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(quit.shouldQuit).toBe(true);
   });
 
-  it('renders Footer component with and without statusMessage', () => {
+  it('renders Footer component with top divider and handles statusMessage', () => {
     expect(Footer).toBeDefined();
     expect(typeof Footer).toBe('function');
 
@@ -263,8 +395,35 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const renderedNoStatus = Footer({});
     expect(renderedNoStatus).toBeDefined();
-    expect(renderedNoStatus.props.marginTop).toBe(1);
-    expect(renderedNoStatus.props.children[0]).toBeFalsy();
+    expect(renderedNoStatus.props.marginTop).toBeUndefined();
+
+    // Verify top divider Box presence and styling
+    const dividerNoStatus = renderedNoStatus.props.children[0];
+    expect(dividerNoStatus).toBeDefined();
+    expect(dividerNoStatus.props.borderStyle).toBe('single');
+    expect(dividerNoStatus.props.borderColor).toBe('#27272a');
+    expect(dividerNoStatus.props.borderTop).toBe(true);
+    expect(dividerNoStatus.props.borderBottom).toBe(false);
+    expect(dividerNoStatus.props.borderLeft).toBe(false);
+    expect(dividerNoStatus.props.borderRight).toBe(false);
+    expect(dividerNoStatus.props.width).toBe('100%');
+    expect(dividerNoStatus.props.marginBottom).toBe(0);
+
+    // Status message slot is falsy when no status message
+    expect(renderedNoStatus.props.children[1]).toBeFalsy();
+
+    // Verify shortcut keys in controls
+    const controls = renderedNoStatus.props.children[2];
+    expect(controls).toBeDefined();
+    const serializedControls = JSON.stringify(controls);
+    expect(serializedControls).toContain('[Space]');
+    expect(serializedControls).toContain('[Shift+↑/↓]');
+    expect(serializedControls).toContain('[T]');
+    expect(serializedControls).toContain('[P]');
+    expect(serializedControls).toContain('[X]');
+    expect(serializedControls).toContain('[L]');
+    expect(serializedControls).toContain('[S]');
+    expect(serializedControls).toContain('[Q]');
 
     // With status message
     const statusMsg = '✓ Configuration saved and synchronized!';
@@ -274,9 +433,51 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const renderedWithStatus = Footer({ statusMessage: statusMsg });
     expect(renderedWithStatus).toBeDefined();
-    expect(renderedWithStatus.props.marginTop).toBe(1);
-    expect(renderedWithStatus.props.children[0]).toBeTruthy();
-    expect(renderedWithStatus.props.children[0].props.children.props.children).toBe(statusMsg);
+    expect(renderedWithStatus.props.marginTop).toBeUndefined();
+
+    // Top divider is still present at index 0
+    expect(renderedWithStatus.props.children[0].props.borderTop).toBe(true);
+    expect(renderedWithStatus.props.children[0].props.borderColor).toBe('#27272a');
+
+    // Status message rendered at index 1
+    expect(renderedWithStatus.props.children[1]).toBeTruthy();
+    expect(renderedWithStatus.props.children[1].props.children.props.children).toBe(statusMsg);
+  });
+
+  it('integrates App layout with Header, LivePreview, WidgetList, and Footer vertical spacing', async () => {
+    const { render } = await import('ink');
+    const { PassThrough } = await import('node:stream');
+    const stdout = new PassThrough();
+    (stdout as any).columns = 80;
+    (stdout as any).rows = 24;
+    let output = '';
+    stdout.on('data', chunk => {
+      output += chunk.toString();
+    });
+
+    const testConfig = {
+      theme: 'dracula',
+      language: 'en' as const,
+      separator: 'slant' as const,
+      widgets: [
+        { id: 'model-name', enabled: true },
+        { id: 'quota', enabled: true }
+      ]
+    };
+
+    const instance = render(React.createElement(App, { initialConfig: testConfig }), {
+      stdout,
+      debug: true
+    });
+
+    expect(output).toContain('sline');
+    expect(output).toContain('STATUSLINE PREVIEW:');
+    expect(output).toContain('Model Name');
+    expect(output).toContain('Quota');
+    expect(output).toContain('[Space]');
+    expect(output).toContain('[Q]');
+
+    instance.unmount();
   });
 
   it('initializes mock dev runner for pnpm dev:tui', () => {
@@ -294,6 +495,35 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const targetWidgets = Array.from({ length: 3 }, (_, i) => ({ id: `w-${i}`, enabled: true }));
     const clamped = Math.min(currentIdx, Math.max(0, targetWidgets.length - 1));
     expect(clamped).toBe(2);
+  });
+
+  it('renders statusline with spread: true to produce horizontally distributed output', () => {
+    const config = {
+      theme: 'default',
+      language: 'en' as const,
+      separator: 'pipe' as const,
+      widgets: [
+        { id: 'model-name', enabled: true },
+        { id: 'context-used', enabled: true }
+      ]
+    };
+    const termWidth = 80;
+    const unspread = renderStatuslineSync(config, { terminal_width: termWidth, spread: false });
+    const spread = renderStatuslineSync(config, { terminal_width: termWidth }, { spread: true });
+
+    expect(spread).toContain('Gemini 3.5 Flash (High)');
+    expect(spread).toContain('42.0%');
+    expect(spread.length).toBeGreaterThan(unspread.length);
+
+    // Verify spread via meta.spread matches options.spread
+    const spreadViaMeta = renderStatuslineSync(config, { terminal_width: termWidth, spread: true });
+    expect(spreadViaMeta).toBe(spread);
+
+    // Verify LivePreview component element creation with config and optional columns
+    const previewEl = React.createElement(LivePreview, { config, columns: 90 });
+    expect(previewEl.type).toBe(LivePreview);
+    expect(previewEl.props.config).toBe(config);
+    expect(previewEl.props.columns).toBe(90);
   });
 });
 

@@ -6,71 +6,59 @@ export function shouldRenderFullBanner(columns: number = 80): boolean {
 }
 
 export const SLINE_ASCII_LOGO = `
-     ▗▄▖    █                 
-     ▝▜▌    ▀                 
+      ▐▌    █                 
+      ▐▌    ▀                 
 ▗▟██▖ ▐▌   ██  ▐▙██▖ ▟█▙      
 ▐▙▄▖▘ ▐▌    █  ▐▛ ▐▌▐▙▄▟▌     
  ▀▀█▖ ▐▌    █  ▐▌ ▐▌▐▛▀▀▘     
 ▐▄▄▟▌ ▐▙▄ ▗▄█▄▖▐▌ ▐▌▝█▄▄▌     
  ▀▀▀   ▀▀ ▝▀▀▀▘▝▘ ▝▘ ▝▀▀      
-                         ▀▀▀▀▀`.trim();
+                         ▀▀▀▀▀`.replace(/^\n/, '');
 
-interface HeaderProps {
+export interface HeaderProps {
   activePreset: string;
   theme?: string;
+  language?: string;
   version?: string;
+  columns?: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activePreset,
   theme = 'default',
-  version = '1.0.0'
+  language = 'en',
+  version = '1.0.0',
+  columns
 }) => {
   const { stdout } = useStdout();
-  const columns = stdout?.columns || 80;
-  const showFull = shouldRenderFullBanner(columns);
+  const effectiveColumns = columns ?? stdout?.columns ?? 80;
+  const showFull = shouldRenderFullBanner(effectiveColumns);
 
   if (!showFull) {
     return (
-      <Box
-        borderStyle="single"
-        borderColor="#3f3f46"
-        paddingX={1}
-        width="100%"
-        justifyContent="space-between"
-      >
+      <Box>
         <Text bold color="white">
-          sline <Text color="gray">v{version}</Text>
-        </Text>
-        <Text color="#a3a3a3">
-          [Preset: <Text bold color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>]
+          sline <Text color="#737373">{`v${version}`}</Text>{' '}
+          <Text color="#737373">
+            │ Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text> │ Lang: <Text color="white">{language}</Text>
+          </Text>
         </Text>
       </Box>
     );
   }
 
   return (
-    <Box
-      borderStyle="single"
-      borderColor="#3f3f46"
-      paddingX={1}
-      paddingY={0}
-      width="100%"
-      justifyContent="space-between"
-    >
-      <Box marginRight={2}>
-        <Text color="white">{SLINE_ASCII_LOGO}</Text>
-      </Box>
-      <Box flexDirection="column" justifyContent="center">
+    <Box flexDirection="row" alignItems="center">
+      <Text color="white">{SLINE_ASCII_LOGO}</Text>
+      <Box marginLeft={3} flexDirection="column" justifyContent="center">
         <Text bold color="white">
-          sline <Text color="gray">v{version}</Text>
+          sline <Text color="#737373">{`v${version}`}</Text>
         </Text>
-        <Text color="#a3a3a3">Statusline Configuration Manager</Text>
         <Text color="#737373">
-          Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text>
+          Preset: <Text color="white">{activePreset}</Text> │ Theme: <Text color="white">{theme}</Text> │ Lang: <Text color="white">{language}</Text>
         </Text>
-        <Text color="#525252">Target: Antigravity CLI (3-tier synced)</Text>
       </Box>
     </Box>
   );
 };
+

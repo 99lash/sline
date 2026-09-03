@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, useInput, useApp } from 'ink';
+import { Box, useInput, useApp, useStdout } from 'ink';
 import { loadConfig, saveConfig, applyPreset, type SlineConfig } from '@sline/core';
 import { Header } from './components/Header.js';
 import { LivePreview } from './components/LivePreview.js';
@@ -19,6 +19,8 @@ interface AppProps {
 
 export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
   const { exit } = useApp();
+  const { stdout } = useStdout();
+  const columns = stdout?.columns || 80;
   const [config, setConfig] = useState<SlineConfig>(() => initialConfig || loadConfig());
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -254,31 +256,37 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
       <Header
         activePreset={config.activePreset || 'default'}
         theme={config.theme || 'default'}
+        language={config.language || 'en'}
+        columns={columns}
       />
-      <LivePreview config={config} />
+      <Box marginTop={1}>
+        <LivePreview config={config} columns={columns} />
+      </Box>
 
       {presetModalOpen ? (
-        <Box justifyContent="center" marginY={1}>
+        <Box justifyContent="center" marginTop={1}>
           <PresetModal config={config} selectedIndex={presetIndex} />
         </Box>
       ) : separatorModalOpen ? (
-        <Box justifyContent="center" marginY={1}>
+        <Box justifyContent="center" marginTop={1}>
           <SeparatorModal config={config} selectedIndex={separatorIndex} />
         </Box>
       ) : themeModalOpen ? (
-        <Box justifyContent="center" marginY={1}>
+        <Box justifyContent="center" marginTop={1}>
           <ThemeModal config={config} selectedIndex={themeIndex} />
         </Box>
       ) : languageModalOpen ? (
-        <Box justifyContent="center" marginY={1}>
+        <Box justifyContent="center" marginTop={1}>
           <LanguageModal config={config} selectedIndex={languageIndex} />
         </Box>
       ) : (
-        <WidgetList
-          widgets={widgets}
-          selectedIndex={selectedIndex}
-          width="100%"
-        />
+        <Box marginTop={1}>
+          <WidgetList
+            widgets={widgets}
+            selectedIndex={selectedIndex}
+            width="100%"
+          />
+        </Box>
       )}
 
       <Footer statusMessage={statusMessage} />
