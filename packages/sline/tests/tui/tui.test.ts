@@ -8,6 +8,8 @@ import {
   dispatchKey,
   createMockRunner,
   shouldRenderFullBanner,
+  shouldRenderAsciiLogo,
+  getHeaderLayout,
   renderStatuslineSync,
   App,
   LivePreview,
@@ -20,6 +22,7 @@ import {
   LanguageModal,
   Footer,
   Header,
+  formatAsciiLogo,
   SLINE_ASCII_LOGO
 } from '../../src/index.js';
 import React from 'react';
@@ -33,7 +36,8 @@ vi.mock('ink', async (importOriginal) => {
         columns: 80,
         rows: 24,
         write: () => true
-      }
+      },
+      write: vi.fn()
     }))
   };
 });
@@ -43,6 +47,21 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(shouldRenderFullBanner(80)).toBe(true);
     expect(shouldRenderFullBanner(70)).toBe(true);
     expect(shouldRenderFullBanner(65)).toBe(false);
+
+    // ASCII logo is supported down to width 34
+    expect(shouldRenderAsciiLogo(80)).toBe(true);
+    expect(shouldRenderAsciiLogo(70)).toBe(true);
+    expect(shouldRenderAsciiLogo(65)).toBe(true);
+    expect(shouldRenderAsciiLogo(34)).toBe(true);
+    expect(shouldRenderAsciiLogo(33)).toBe(false);
+    expect(shouldRenderAsciiLogo(20)).toBe(false);
+
+    // Layout mode: row (>=70), column (34..69), compact (<34)
+    expect(getHeaderLayout(80)).toBe('row');
+    expect(getHeaderLayout(70)).toBe('row');
+    expect(getHeaderLayout(65)).toBe('column');
+    expect(getHeaderLayout(34)).toBe('column');
+    expect(getHeaderLayout(30)).toBe('compact');
   });
 
   it('validates corrected SLINE_ASCII_LOGO typography and line count', () => {
@@ -65,6 +84,17 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(lines[7]).toContain('▀▀▀▀▀');
   });
 
+  it('formats ASCII logo with non-breaking spaces on underscore cursor line to prevent wrapping', () => {
+    const formatted = formatAsciiLogo();
+    const formattedLines = formatted.split('\n');
+    expect(formattedLines.length).toBe(8);
+
+    // Line 7 should have 25 non-breaking spaces and end with ▀▀▀▀▀
+    expect(formattedLines[7].startsWith('\u00A0'.repeat(25))).toBe(true);
+    expect(formattedLines[7].endsWith('▀▀▀▀▀')).toBe(true);
+    expect(formattedLines[7].length).toBe(30);
+  });
+
   it('renders Header with borderless layout and without legacy target sync line', () => {
     // 1. Full banner (columns >= 70)
     const fullHeader = Header({
@@ -80,6 +110,10 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(fullHeader.props.borderColor).toBeUndefined();
     expect(fullHeader.props.flexDirection).toBe('row');
 
+    // Verify ASCII logo is wrapped in a dedicated fixed-width box with flexShrink=0
+    expect(fullHeader.props.children[0].props.width).toBe(30);
+    expect(fullHeader.props.children[0].props.flexShrink).toBe(0);
+
     const fullSerialized = JSON.stringify(fullHeader);
     // Verify legacy "Target: Antigravity CLI" is removed
     expect(fullSerialized).not.toContain('Target: Antigravity CLI');
@@ -94,37 +128,59 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(fullSerialized).toContain('Lang:');
     expect(fullSerialized).toContain('zh-tw');
 
-    // 2. Compact banner (columns < 70)
-    const compactHeader = Header({
+    // 2. Column layout banner (34 <= columns < 70) - wraps header info below ASCII logo
+    const columnHeader = Header({
       activePreset: 'default',
       theme: 'dracula',
       language: 'ja',
       version: '1.5.0',
       columns: 60
     });
+    expect(columnHeader).toBeDefined();
+    expect(columnHeader.props.borderStyle).toBeUndefined();
+    expect(columnHeader.props.borderColor).toBeUndefined();
+    expect(columnHeader.props.flexDirection).toBe('column');
+
+    // Verify ASCII logo is wrapped in a dedicated fixed-width box with flexShrink=0
+    expect(columnHeader.props.children[0].props.width).toBe(30);
+    expect(columnHeader.props.children[0].props.flexShrink).toBe(0);
+
+    const columnSerialized = JSON.stringify(columnHeader);
+    expect(columnSerialized).not.toContain('Target: Antigravity CLI');
+    expect(columnSerialized).toContain('sline');
+    expect(columnSerialized).toContain('v1.5.0');
+    expect(columnSerialized).toContain('Preset:');
+    expect(columnSerialized).toContain('default');
+    expect(columnSerialized).toContain('Theme:');
+    expect(columnSerialized).toContain('dracula');
+    expect(columnSerialized).toContain('Lang:');
+    expect(columnSerialized).toContain('ja');
+    // Verify ASCII logo is preserved on smaller width screens
+    expect(columnSerialized).toContain('▐▌');
+
+    // 3. Compact text-only banner (columns < 34)
+    const compactHeader = Header({
+      activePreset: 'minimal',
+      theme: 'dracula',
+      language: 'en',
+      version: '1.0.0',
+      columns: 30
+    });
     expect(compactHeader).toBeDefined();
-    // Verify outer box border is completely stripped
-    expect(compactHeader.props.borderStyle).toBeUndefined();
-    expect(compactHeader.props.borderColor).toBeUndefined();
-
     const compactSerialized = JSON.stringify(compactHeader);
-    expect(compactSerialized).not.toContain('Target: Antigravity CLI');
     expect(compactSerialized).toContain('sline');
-    expect(compactSerialized).toContain('v1.5.0');
-    expect(compactSerialized).toContain('Preset:');
-    expect(compactSerialized).toContain('default');
-    expect(compactSerialized).toContain('Theme:');
-    expect(compactSerialized).toContain('dracula');
-    expect(compactSerialized).toContain('Lang:');
-    expect(compactSerialized).toContain('ja');
+    expect(compactSerialized).toContain('v1.0.0');
+    // ASCII logo not rendered when width cannot accommodate 30-column art
+    expect(compactSerialized).not.toContain('▐▌');
 
-    // 3. Default fallback without explicit columns (defaults to full banner at 80 cols and en lang)
+    // 4. Default fallback without explicit columns (defaults to full banner at 80 cols and en lang)
     const defaultHeader = Header({
       activePreset: 'default'
     });
     expect(defaultHeader).toBeDefined();
     expect(defaultHeader.props.borderStyle).toBeUndefined();
     expect(defaultHeader.props.borderColor).toBeUndefined();
+    expect(defaultHeader.props.flexDirection).toBe('row');
     const defaultSerialized = JSON.stringify(defaultHeader);
     expect(defaultSerialized).not.toContain('Target: Antigravity CLI');
     expect(defaultSerialized).toContain('sline');
@@ -378,6 +434,10 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     // Toggle space
     const space = dispatchKey('space', state);
     expect(space.toggled).toBe(true);
+
+    // Redraw screen ctrl+l
+    const redraw = dispatchKey('ctrl+l', state);
+    expect(redraw.redrawn).toBe(true);
 
     // Quit q
     const quit = dispatchKey('q', state);

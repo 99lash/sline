@@ -80,6 +80,7 @@ export function dispatchKey(key: string, state: any): any {
   if (key === 'J' || key === 'shift+down') return { ...state, reordered: 'down' };
   if (key === 'tab') return { ...state, activePane: state.activePane === 'left' ? 'right' : 'left' };
   if (key === 'space') return { ...state, toggled: !state.toggled };
+  if (key === 'ctrl+l') return { ...state, redrawn: true };
   if (key === 'q') return { ...state, shouldQuit: true };
   return state;
 }
@@ -108,7 +109,12 @@ export function createMockRunner(): {
  */
 export async function launchDashboard(config?: SlineConfig): Promise<void> {
   const activeConfig = config || loadConfig();
-  const { waitUntilExit } = render(<App initialConfig={activeConfig} />);
+  if (process.stdout.isTTY && typeof process.stdout.write === 'function') {
+    process.stdout.write('\x1b[2J\x1b[3J\x1b[H');
+  }
+  const { waitUntilExit } = render(<App initialConfig={activeConfig} />, {
+    alternateScreen: true
+  });
   await waitUntilExit();
 }
 
@@ -116,6 +122,11 @@ export async function launchDashboard(config?: SlineConfig): Promise<void> {
  * Launches the first-time guided onboarding wizard.
  */
 export async function launchOnboardingWizard(): Promise<void> {
-  const { waitUntilExit } = render(<OnboardingWizard />);
+  if (process.stdout.isTTY && typeof process.stdout.write === 'function') {
+    process.stdout.write('\x1b[2J\x1b[3J\x1b[H');
+  }
+  const { waitUntilExit } = render(<OnboardingWizard />, {
+    alternateScreen: true
+  });
   await waitUntilExit();
 }

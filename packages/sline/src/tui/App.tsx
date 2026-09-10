@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Box, useInput, useApp, useStdout } from 'ink';
 import { loadConfig, saveConfig, applyPreset, type SlineConfig } from '@sline/core';
-import { Header } from './components/Header.js';
+import { Header, getHeaderLayout } from './components/Header.js';
 import { LivePreview } from './components/LivePreview.js';
 import { WidgetList } from './components/WidgetList.js';
 import { Footer } from './components/Footer.js';
@@ -19,8 +19,39 @@ interface AppProps {
 
 export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
   const { exit } = useApp();
-  const { stdout } = useStdout();
-  const columns = stdout?.columns || 80;
+  const { stdout, write } = useStdout();
+  const [dimensions, setDimensions] = useState(() => ({
+    columns: stdout?.columns || 80,
+    rows: stdout?.rows || 24,
+  }));
+  const [, setRedrawTick] = useState(0);
+
+  useEffect(() => {
+    if (!stdout) return;
+    const handleResize = () => {
+      // Clear screen and immediately restore output via Ink's writeToStdout
+      if (typeof write === 'function') {
+        write('\x1b[2J\x1b[3J\x1b[H');
+      }
+      setDimensions({
+        columns: stdout.columns || 80,
+        rows: stdout.rows || 24,
+      });
+      setRedrawTick(t => t + 1);
+    };
+
+    if (typeof stdout.on === 'function') {
+      stdout.on('resize', handleResize);
+    }
+    return () => {
+      if (typeof stdout.off === 'function') {
+        stdout.off('resize', handleResize);
+      }
+    };
+  }, [stdout, write]);
+
+  const columns = dimensions.columns;
+  const rows = dimensions.rows;
   const [config, setConfig] = useState<SlineConfig>(() => initialConfig || loadConfig());
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -159,6 +190,16 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
       return;
     }
 
+    // Redraw screen on Ctrl+L
+    if (key.ctrl && (input === 'l' || input === 'L')) {
+      if (typeof write === 'function') {
+        write('\x1b[2J\x1b[3J\x1b[H');
+      }
+      setRedrawTick(t => t + 1);
+      setStatusMessage('✓ Screen redrawn');
+      return;
+    }
+
     if (input === 'p' || input === 'P') {
       const activeIdx = presetNames.indexOf(config.activePreset || 'default');
       setPresetIndex(activeIdx >= 0 ? activeIdx : 0);
@@ -251,6 +292,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
     }
   });
 
+  const layout = getHeaderLayout(columns);
+  const headerHeight = layout === 'row' ? 8 : layout === 'column' ? 11 : 3;
+  const overhead = headerHeight + 10;
+  const dynamicWindowSize = Math.min(8, Math.max(3, rows - overhead));
+
   return (
     <Box flexDirection="column" padding={1} width="100%">
       <Header
@@ -285,6 +331,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
             widgets={widgets}
             selectedIndex={selectedIndex}
             width="100%"
+            windowSize={dynamicWindowSize}
           />
         </Box>
       )}

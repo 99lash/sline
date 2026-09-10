@@ -11,7 +11,7 @@ interface LivePreviewProps {
 export const LivePreview: React.FC<LivePreviewProps> = ({ config, columns }) => {
   const { stdout } = useStdout();
   const effectiveCols = columns ?? stdout?.columns ?? 80;
-  const termWidth = Math.max(40, effectiveCols - 6);
+  const termWidth = Math.max(20, effectiveCols - 6);
 
   const mockPayload = {
     terminal_width: termWidth,

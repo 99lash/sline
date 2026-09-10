@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
-import { Box, Text, useInput, useApp } from 'ink';
+import { Box, Text, useInput, useApp, useStdout } from 'ink';
 import { loadConfig, saveConfig, applyPreset, getAvailableLocales } from '@sline/core';
 import { deployHookFiles, syncAntigravitySettings, registerTrustedHook } from '../../adapters/index.js';
 
-interface OnboardingWizardProps {
+export interface OnboardingWizardProps {
   onComplete?: () => void;
+  columns?: number;
 }
 
 type WizardStep = 'welcome' | 'language' | 'preset' | 'theme' | 'deploy' | 'complete';
 
-export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete }) => {
+export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete, columns }) => {
   const { exit } = useApp();
+  const { stdout } = useStdout();
+  const effectiveCols = columns ?? stdout?.columns ?? 80;
+  const containerWidth = Math.min(70, Math.max(36, effectiveCols - 4));
   const [step, setStep] = useState<WizardStep>('welcome');
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -95,7 +99,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete }
       borderColor="#57caff"
       paddingX={2}
       paddingY={1}
-      width={70}
+      width={containerWidth}
     >
       <Box marginBottom={1}>
         <Text bold color="#57caff">
