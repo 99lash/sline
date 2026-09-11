@@ -4,6 +4,7 @@ import { App } from './App.js';
 import { OnboardingWizard } from './components/OnboardingWizard.js';
 
 export * from './App.js';
+export type { TuiViewMode } from './App.js';
 export * from './components/Header.js';
 export * from './components/LivePreview.js';
 export * from './components/WidgetList.js';

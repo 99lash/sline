@@ -21,7 +21,7 @@ export const ThemeModal: React.FC<ThemeModalProps> = ({
     return {
       id: key,
       title: `${key.padEnd(20)} (${t?.displayName || key})`,
-      subtitle: t?.description ? `↳ ${t.description}` : undefined,
+      subtitle: t?.description || undefined,
       active: config.theme === key
     };
   });

@@ -21,7 +21,7 @@ export const SeparatorModal: React.FC<SeparatorModalProps> = ({
     return {
       id: style,
       title: style.padEnd(12),
-      subtitle: `↳ Preview: Model${s.left}Quota${s.left}Git`,
+      subtitle: `Preview: Model${s.left}Quota${s.left}Git`,
       active: config.separator === style
     };
   });

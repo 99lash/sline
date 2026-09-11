@@ -28,7 +28,8 @@ import {
   formatAsciiLogo,
   SLINE_ASCII_LOGO,
   SelectionList,
-  computeSelectionWindow
+  computeSelectionWindow,
+  type TuiViewMode
 } from '../../src/index.js';
 import React from 'react';
 
@@ -841,5 +842,346 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(windowedSerialized).toContain('... and 7 more items');
   });
 });
+
+describe('ViewMode State Machine & Interactive Live Preview Integration Tests', () => {
+  async function createTestApp(customConfig?: Partial<any>) {
+    const { render } = await import('ink');
+    const { PassThrough } = await import('node:stream');
+
+    const stdin = new PassThrough();
+    (stdin as any).isTTY = true;
+    (stdin as any).setRawMode = vi.fn();
+    (stdin as any).ref = vi.fn();
+    (stdin as any).unref = vi.fn();
+
+    const stdout = new PassThrough();
+    (stdout as any).columns = 80;
+    (stdout as any).rows = 24;
+
+    let lastOutput = '';
+    stdout.on('data', chunk => {
+      lastOutput += chunk.toString();
+    });
+
+    const baseConfig = {
+      theme: 'antigravity-neon',
+      language: 'en' as const,
+      separator: 'slant' as const,
+      activePreset: 'default',
+      presets: {
+        default: {
+          theme: 'antigravity-neon',
+          separator: 'slant',
+          language: 'en',
+          widgets: [
+            { id: 'model-name', enabled: true },
+            { id: 'quota', enabled: true }
+          ]
+        },
+        minimal: {
+          theme: 'dracula',
+          separator: 'pipe',
+          language: 'en',
+          widgets: [{ id: 'model-name', enabled: true }]
+        }
+      },
+      widgets: [
+        { id: 'model-name', enabled: true },
+        { id: 'quota', enabled: true }
+      ],
+      ...customConfig
+    };
+
+    let currentConfig = baseConfig;
+
+    const instance = render(
+      React.createElement(App as any, {
+        initialConfig: baseConfig,
+        onConfigChange: (cfg: any) => {
+          currentConfig = cfg;
+        }
+      }),
+      { stdout, stdin, debug: true }
+    );
+
+    const delay = (ms = 40) => new Promise(r => setTimeout(r, ms));
+    await delay(40);
+
+    return {
+      instance,
+      stdin,
+      stdout,
+      getConfig: () => currentConfig,
+      getOutput: () => lastOutput,
+      clearOutput: () => {
+        lastOutput = '';
+      },
+      sendKey: async (key: string, waitMs = 50) => {
+        stdin.write(key);
+        await delay(waitMs);
+      },
+      cleanup: () => {
+        instance.unmount();
+      }
+    };
+  }
+
+  it('validates exported TuiViewMode type', () => {
+    const modes: TuiViewMode[] = ['widgets', 'themes', 'presets', 'separators', 'languages'];
+    expect(modes).toHaveLength(5);
+    expect(modes).toContain('widgets');
+    expect(modes).toContain('themes');
+    expect(modes).toContain('presets');
+    expect(modes).toContain('separators');
+    expect(modes).toContain('languages');
+  });
+
+  it('handles themes mode: opens with "t", switches footer to SETTINGS_FOOTER_ACTIONS, live previews on j/k, restores on escape', async () => {
+    const app = await createTestApp({ theme: 'antigravity-neon' });
+    try {
+      // 1. Initial widgets mode
+      expect(app.getOutput()).toContain('Model Name');
+      expect(app.getOutput()).toContain('[Space]');
+      expect(app.getOutput()).toContain('[Q]');
+      expect(app.getOutput()).not.toContain('Color Themes');
+      expect(app.getOutput()).not.toContain('[Enter]');
+
+      // 2. Open themes mode with 't'
+      app.clearOutput();
+      await app.sendKey('t');
+      expect(app.getOutput()).toContain('Color Themes');
+      // Footer switched to SETTINGS_FOOTER_ACTIONS
+      expect(app.getOutput()).toContain('[↑/↓]');
+      expect(app.getOutput()).toContain('[Enter]');
+      expect(app.getOutput()).toContain('[Esc]');
+      expect(app.getOutput()).not.toContain('[Space]');
+
+      // 3. Navigate down with 'j' - updates config.theme in real-time (live preview)
+      app.clearOutput();
+      await app.sendKey('j');
+      expect(app.getConfig().theme).toBe('catppuccin-mocha');
+      expect(app.getOutput()).toContain('catppuccin-mocha');
+
+      // Navigate down again with 'j'
+      app.clearOutput();
+      await app.sendKey('j');
+      expect(app.getConfig().theme).toBe('tokyo-night');
+      expect(app.getOutput()).toContain('tokyo-night');
+
+      // Navigate up with 'k'
+      app.clearOutput();
+      await app.sendKey('k');
+      expect(app.getConfig().theme).toBe('catppuccin-mocha');
+
+      // 4. Press 'escape' - cancels and restores original theme
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getConfig().theme).toBe('antigravity-neon');
+      expect(app.getOutput()).not.toContain('Color Themes');
+      expect(app.getOutput()).toContain('[Space]');
+      expect(app.getOutput()).toContain('[Q]');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('handles themes mode: commits chosen theme on return and sets statusMessage', async () => {
+    const app = await createTestApp({ theme: 'antigravity-neon' });
+    try {
+      await app.sendKey('t');
+      expect(app.getOutput()).toContain('Color Themes');
+
+      // Navigate to catppuccin-mocha
+      await app.sendKey('j');
+      expect(app.getConfig().theme).toBe('catppuccin-mocha');
+
+      // Commit with return
+      app.clearOutput();
+      await app.sendKey('\r');
+      expect(app.getConfig().theme).toBe('catppuccin-mocha');
+      // Returns to widgets mode
+      expect(app.getOutput()).not.toContain('Color Themes');
+      expect(app.getOutput()).toContain('[Space]');
+      expect(app.getOutput()).toContain('✓ Changed theme to "catppuccin-mocha"');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('ignores other keys (p, x, l, space) in themes mode until escape is pressed', async () => {
+    const app = await createTestApp({ theme: 'antigravity-neon' });
+    try {
+      await app.sendKey('t');
+      expect(app.getOutput()).toContain('Color Themes');
+
+      // In themes mode, pressing other mode keys or space should be ignored
+      app.clearOutput();
+      await app.sendKey('p');
+      expect(app.getOutput()).not.toContain('Statusline Presets');
+
+      app.clearOutput();
+      await app.sendKey('x');
+      expect(app.getOutput()).not.toContain('Badge Separators');
+
+      app.clearOutput();
+      await app.sendKey('l');
+      expect(app.getOutput()).not.toContain('Language / 選擇語系');
+
+      // Space should not toggle widgets
+      await app.sendKey(' ');
+      expect(app.getConfig().widgets[0]!.enabled).toBe(true);
+
+      // Only escape returns to widgets mode
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getOutput()).not.toContain('Color Themes');
+      expect(app.getOutput()).toContain('[Space]');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('handles presets mode: opens with "p", live previews on j/k, restores on escape, commits on return', async () => {
+    const app = await createTestApp({ activePreset: 'default' });
+    try {
+      // 1. Open presets mode
+      app.clearOutput();
+      await app.sendKey('p');
+      expect(app.getOutput()).toContain('Statusline Presets');
+      expect(app.getOutput()).toContain('[↑/↓]');
+      expect(app.getOutput()).toContain('[Enter]');
+      expect(app.getOutput()).toContain('[Esc]');
+      expect(app.getOutput()).not.toContain('[Space]');
+
+      // 2. Navigate down with 'j' to preview 'minimal' preset
+      await app.sendKey('j');
+      expect(app.getConfig().activePreset).toBe('minimal');
+      expect(app.getConfig().theme).toBe('dracula');
+
+      // 3. Press escape - restores original preset & theme
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getConfig().activePreset).toBe('default');
+      expect(app.getConfig().theme).toBe('antigravity-neon');
+      expect(app.getOutput()).not.toContain('Statusline Presets');
+      expect(app.getOutput()).toContain('[Space]');
+
+      // 4. Open presets again, navigate and commit with return
+      await app.sendKey('p');
+      await app.sendKey('j');
+      app.clearOutput();
+      await app.sendKey('\r');
+      expect(app.getConfig().activePreset).toBe('minimal');
+      expect(app.getConfig().theme).toBe('dracula');
+      expect(app.getOutput()).toContain('✓ Applied preset "minimal"');
+      expect(app.getOutput()).toContain('[Space]');
+
+      // 5. Test key isolation in presets mode
+      await app.sendKey('p');
+      app.clearOutput();
+      await app.sendKey('t');
+      expect(app.getOutput()).not.toContain('Color Themes');
+      app.clearOutput();
+      await app.sendKey('x');
+      expect(app.getOutput()).not.toContain('Badge Separators');
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getOutput()).not.toContain('Statusline Presets');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('handles separators mode: opens with "x", live previews on j/k, restores on escape, commits on return', async () => {
+    const app = await createTestApp({ separator: 'slant' });
+    try {
+      // 1. Open separators mode
+      app.clearOutput();
+      await app.sendKey('x');
+      expect(app.getOutput()).toContain('Badge Separators');
+      expect(app.getOutput()).toContain('[↑/↓]');
+      expect(app.getOutput()).toContain('[Enter]');
+      expect(app.getOutput()).toContain('[Esc]');
+
+      // 2. Navigate down with 'j' -> 'round'
+      await app.sendKey('j');
+      expect(app.getConfig().separator).toBe('round');
+
+      // 3. Escape restores 'slant'
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getConfig().separator).toBe('slant');
+      expect(app.getOutput()).not.toContain('Badge Separators');
+
+      // 4. Open, navigate and commit with return
+      await app.sendKey('x');
+      await app.sendKey('j');
+      app.clearOutput();
+      await app.sendKey('\r');
+      expect(app.getConfig().separator).toBe('round');
+      expect(app.getOutput()).toContain('✓ Changed separator to "round"');
+      expect(app.getOutput()).toContain('[Space]');
+
+      // 5. Key isolation
+      await app.sendKey('x');
+      app.clearOutput();
+      await app.sendKey('t');
+      expect(app.getOutput()).not.toContain('Color Themes');
+      await app.sendKey(' ');
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getOutput()).not.toContain('Badge Separators');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('handles languages mode: opens with "l", live previews on j/k, restores on escape, commits on return', async () => {
+    const app = await createTestApp({ language: 'en' });
+    try {
+      // 1. Open languages mode
+      app.clearOutput();
+      await app.sendKey('l');
+      expect(app.getOutput()).toContain('Language / 選擇語系 / 言語の選擇');
+      expect(app.getOutput()).toContain('[↑/↓]');
+      expect(app.getOutput()).toContain('[Enter]');
+      expect(app.getOutput()).toContain('[Esc]');
+
+      // 2. Navigate down with 'j' -> 'zh-tw'
+      await app.sendKey('j');
+      expect(app.getConfig().language).toBe('zh-tw');
+
+      // 3. Escape restores 'en'
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getConfig().language).toBe('en');
+      expect(app.getOutput()).not.toContain('Language / 選擇語系');
+
+      // 4. Open, navigate and commit with return
+      await app.sendKey('l');
+      await app.sendKey('j');
+      app.clearOutput();
+      await app.sendKey('\r');
+      expect(app.getConfig().language).toBe('zh-tw');
+      expect(app.getOutput()).toContain('✓ Changed language to "zh-tw"');
+      expect(app.getOutput()).toContain('[Space]');
+
+      // 5. Key isolation
+      await app.sendKey('l');
+      app.clearOutput();
+      await app.sendKey('p');
+      expect(app.getOutput()).not.toContain('Statusline Presets');
+      app.clearOutput();
+      await app.sendKey('x');
+      expect(app.getOutput()).not.toContain('Badge Separators');
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getOutput()).not.toContain('Language / 選擇語系');
+    } finally {
+      app.cleanup();
+    }
+  });
+});
+
 
 
