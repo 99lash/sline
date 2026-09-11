@@ -22,6 +22,8 @@ import {
   LanguageModal,
   Footer,
   FOOTER_ACTIONS,
+  WIDGET_FOOTER_ACTIONS,
+  SETTINGS_FOOTER_ACTIONS,
   Header,
   formatAsciiLogo,
   SLINE_ASCII_LOGO,
@@ -522,6 +524,59 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     // Status message rendered at index 1
     expect(renderedWithStatus!.props.children[1]).toBeTruthy();
     expect(renderedWithStatus!.props.children[1].props.children.props.children).toBe(statusMsg);
+  });
+
+  it('supports dynamic footer actions and provides SETTINGS_FOOTER_ACTIONS and WIDGET_FOOTER_ACTIONS', () => {
+    // Verify SETTINGS_FOOTER_ACTIONS contains exactly: [↑/↓] Navigate, [Enter] Apply, [Esc] Cancel
+    expect(SETTINGS_FOOTER_ACTIONS).toEqual([
+      { key: '[↑/↓]', label: 'Navigate' },
+      { key: '[Enter]', label: 'Apply' },
+      { key: '[Esc]', label: 'Cancel' }
+    ]);
+
+    // Verify WIDGET_FOOTER_ACTIONS matches the standard 8 widget actions
+    expect(WIDGET_FOOTER_ACTIONS).toEqual([
+      { key: '[Space]', label: 'Toggle' },
+      { key: '[Shift+↑/↓]', label: 'Reorder' },
+      { key: '[T]', label: 'Theme' },
+      { key: '[P]', label: 'Presets' },
+      { key: '[X]', label: 'Sep' },
+      { key: '[L]', label: 'Lang' },
+      { key: '[S]', label: 'Save' },
+      { key: '[Q]', label: 'Quit' }
+    ]);
+
+    // Verify FOOTER_ACTIONS is aliased to WIDGET_FOOTER_ACTIONS for backwards compatibility
+    expect(FOOTER_ACTIONS).toBe(WIDGET_FOOTER_ACTIONS);
+
+    // Test Footer component with actions: SETTINGS_FOOTER_ACTIONS
+    const renderedSettings = Footer({ actions: SETTINGS_FOOTER_ACTIONS });
+    const serializedSettings = JSON.stringify(renderedSettings);
+    expect(serializedSettings).toContain('[↑/↓]');
+    expect(serializedSettings).toContain('Navigate');
+    expect(serializedSettings).toContain('[Enter]');
+    expect(serializedSettings).toContain('Apply');
+    expect(serializedSettings).toContain('[Esc]');
+    expect(serializedSettings).toContain('Cancel');
+
+    expect(serializedSettings).not.toContain('[Space]');
+    expect(serializedSettings).not.toContain('[Shift+↑/↓]');
+    expect(serializedSettings).not.toContain('[T]');
+    expect(serializedSettings).not.toContain('[P]');
+    expect(serializedSettings).not.toContain('[X]');
+    expect(serializedSettings).not.toContain('[L]');
+    expect(serializedSettings).not.toContain('[S]');
+    expect(serializedSettings).not.toContain('[Q]');
+
+    // Test Footer component with no actions passed - defaults to WIDGET_FOOTER_ACTIONS
+    const renderedDefault = Footer({});
+    const serializedDefault = JSON.stringify(renderedDefault);
+    for (const action of WIDGET_FOOTER_ACTIONS) {
+      expect(serializedDefault).toContain(action.key);
+      expect(serializedDefault).toContain(action.label);
+    }
+    const defaultControls = renderedDefault!.props.children[2];
+    expect(defaultControls.props.children.length).toBe(WIDGET_FOOTER_ACTIONS.length);
   });
 
   it('integrates App layout with Header, LivePreview, WidgetList, and Footer vertical spacing', async () => {
