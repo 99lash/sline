@@ -1,57 +1,38 @@
 import React from 'react';
-import { Box, Text } from 'ink';
 import { BUILTIN_THEMES, type SlineConfig } from '@sline/core';
+import { SelectionList } from './SelectionList.js';
 
-interface ThemeModalProps {
+export interface ThemeModalProps {
   config: SlineConfig;
   selectedIndex: number;
+  windowSize?: number;
+  width?: number | string;
 }
 
-export const ThemeModal: React.FC<ThemeModalProps> = ({ config, selectedIndex }) => {
+export const ThemeModal: React.FC<ThemeModalProps> = ({
+  config,
+  selectedIndex,
+  windowSize,
+  width
+}) => {
   const themeKeys = Object.keys(BUILTIN_THEMES);
+  const items = themeKeys.map(key => {
+    const t = (BUILTIN_THEMES as Record<string, any>)[key];
+    return {
+      id: key,
+      title: `${key.padEnd(20)} (${t?.displayName || key})`,
+      subtitle: t?.description ? `↳ ${t.description}` : undefined,
+      active: config.theme === key
+    };
+  });
 
   return (
-    <Box
-      flexDirection="column"
-      borderStyle="single"
-      borderColor="#3f3f46"
-      paddingX={2}
-      paddingY={1}
-      width="80%"
-    >
-      <Box marginBottom={1}>
-        <Text bold color="white">
-          Select a Color Theme:
-        </Text>
-      </Box>
-
-      {themeKeys.map((key, idx) => {
-        const isSelected = idx === selectedIndex;
-        const isActive = config.theme === key;
-        const t = (BUILTIN_THEMES as Record<string, any>)[key];
-
-        return (
-          <Box key={key}>
-            <Text
-              bold={isSelected}
-              color={isSelected ? 'white' : '#d4d4d4'}
-            >
-              {isSelected ? '❯ ' : '  '}
-              {key.padEnd(20)}{' '}
-              <Text color="#737373">
-                ({t?.displayName || key})
-              </Text>
-              {isActive && <Text color="#737373"> (active)</Text>}
-            </Text>
-          </Box>
-        );
-      })}
-
-      <Box marginTop={1}>
-        <Text color="#525252">
-          [↑/↓] Navigate   [Enter] Select   [Esc] Cancel
-        </Text>
-      </Box>
-    </Box>
+    <SelectionList
+      title="Color Themes"
+      items={items}
+      selectedIndex={selectedIndex}
+      windowSize={windowSize}
+      width={width}
+    />
   );
 };

@@ -352,30 +352,95 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(typeof LanguageModal).toBe('function');
 
     const config = {
-      theme: 'default',
+      theme: 'antigravity-neon',
       language: 'en' as const,
-      separator: 'pipe' as const,
+      separator: 'slant' as const,
+      activePreset: 'minimal',
       presets: {
         default: { theme: 'default', widgets: [] },
         minimal: { theme: 'monochrome', widgets: [] }
       }
     };
 
-    const themeEl = React.createElement(ThemeModal, { config, selectedIndex: 0 });
-    expect(themeEl.type).toBe(ThemeModal);
-    expect(themeEl.props.selectedIndex).toBe(0);
+    // 1. ThemeModal
+    const themeEl = ThemeModal({ config, selectedIndex: 0, windowSize: 6, width: 80 });
+    expect(themeEl.type).toBe(SelectionList);
+    expect(themeEl.props.borderStyle).toBeUndefined();
+    expect(themeEl.props.borderColor).toBeUndefined();
+    expect(themeEl.props.windowSize).toBe(6);
+    expect(themeEl.props.width).toBe(80);
+    const renderedTheme = SelectionList(themeEl.props);
+    expect(renderedTheme.props.borderStyle).toBeUndefined();
+    expect(renderedTheme.props.borderColor).toBeUndefined();
+    const serializedTheme = JSON.stringify(renderedTheme);
+    expect(serializedTheme).not.toContain('[↑/↓] Navigate');
+    expect(serializedTheme).not.toContain('[Enter] Select');
+    expect(serializedTheme).not.toContain('[Esc] Cancel');
+    expect(serializedTheme).toContain('Color Themes');
+    expect(serializedTheme).toContain('available');
+    expect(serializedTheme).toContain('❯ ');
+    expect(serializedTheme).toContain('  ');
+    expect(serializedTheme).toContain('(active)');
 
-    const presetEl = React.createElement(PresetModal, { config, selectedIndex: 0 });
-    expect(presetEl.type).toBe(PresetModal);
-    expect(presetEl.props.selectedIndex).toBe(0);
+    // 2. PresetModal
+    const presetEl = PresetModal({ config, selectedIndex: 0, windowSize: 6, width: 80 });
+    expect(presetEl.type).toBe(SelectionList);
+    expect(presetEl.props.borderStyle).toBeUndefined();
+    expect(presetEl.props.borderColor).toBeUndefined();
+    expect(presetEl.props.windowSize).toBe(6);
+    expect(presetEl.props.width).toBe(80);
+    const renderedPreset = SelectionList(presetEl.props);
+    expect(renderedPreset.props.borderStyle).toBeUndefined();
+    expect(renderedPreset.props.borderColor).toBeUndefined();
+    const serializedPreset = JSON.stringify(renderedPreset);
+    expect(serializedPreset).not.toContain('[↑/↓] Navigate');
+    expect(serializedPreset).not.toContain('[Enter] Select');
+    expect(serializedPreset).not.toContain('[Esc] Cancel');
+    expect(serializedPreset).toContain('Statusline Presets');
+    expect(serializedPreset).toContain('available');
+    expect(serializedPreset).toContain('❯ ');
+    expect(serializedPreset).toContain('  ');
+    expect(serializedPreset).toContain('(active)');
 
-    const separatorEl = React.createElement(SeparatorModal, { config, selectedIndex: 0 });
-    expect(separatorEl.type).toBe(SeparatorModal);
-    expect(separatorEl.props.selectedIndex).toBe(0);
+    // 3. SeparatorModal
+    const separatorEl = SeparatorModal({ config, selectedIndex: 0, windowSize: 6, width: 80 });
+    expect(separatorEl.type).toBe(SelectionList);
+    expect(separatorEl.props.borderStyle).toBeUndefined();
+    expect(separatorEl.props.borderColor).toBeUndefined();
+    expect(separatorEl.props.windowSize).toBe(6);
+    expect(separatorEl.props.width).toBe(80);
+    const renderedSeparator = SelectionList(separatorEl.props);
+    expect(renderedSeparator.props.borderStyle).toBeUndefined();
+    expect(renderedSeparator.props.borderColor).toBeUndefined();
+    const serializedSeparator = JSON.stringify(renderedSeparator);
+    expect(serializedSeparator).not.toContain('[↑/↓] Navigate');
+    expect(serializedSeparator).not.toContain('[Enter] Select');
+    expect(serializedSeparator).not.toContain('[Esc] Cancel');
+    expect(serializedSeparator).toContain('Badge Separators');
+    expect(serializedSeparator).toContain('available');
+    expect(serializedSeparator).toContain('❯ ');
+    expect(serializedSeparator).toContain('  ');
+    expect(serializedSeparator).toContain('(active)');
 
-    const languageEl = React.createElement(LanguageModal, { config, selectedIndex: 0 });
-    expect(languageEl.type).toBe(LanguageModal);
-    expect(languageEl.props.selectedIndex).toBe(0);
+    // 4. LanguageModal
+    const languageEl = LanguageModal({ config, selectedIndex: 0, windowSize: 6, width: 80 });
+    expect(languageEl.type).toBe(SelectionList);
+    expect(languageEl.props.borderStyle).toBeUndefined();
+    expect(languageEl.props.borderColor).toBeUndefined();
+    expect(languageEl.props.windowSize).toBe(6);
+    expect(languageEl.props.width).toBe(80);
+    const renderedLanguage = SelectionList(languageEl.props);
+    expect(renderedLanguage.props.borderStyle).toBeUndefined();
+    expect(renderedLanguage.props.borderColor).toBeUndefined();
+    const serializedLanguage = JSON.stringify(renderedLanguage);
+    expect(serializedLanguage).not.toContain('[↑/↓] Navigate');
+    expect(serializedLanguage).not.toContain('[Enter] Select');
+    expect(serializedLanguage).not.toContain('[Esc] Cancel');
+    expect(serializedLanguage).toContain('Language / 選擇語系 / 言語の選擇');
+    expect(serializedLanguage).toContain('available');
+    expect(serializedLanguage).toContain('❯ ');
+    expect(serializedLanguage).toContain('  ');
+    expect(serializedLanguage).toContain('(active)');
   });
 
   it('toggles widget enabled status in list', () => {
