@@ -46,6 +46,5 @@ sline init --yes --preset power-user --theme tokyo-night --lang zh-tw
 
 - **Node.js**: Version `>= 18.0.0`
 - **Supported Terminals**:
-  - Google Antigravity CLI (`agy`) [Primary]
-  - Claude Code (`claude`) [Adapter Ready]
+  - Google Antigravity CLI (`agy`)
 - **Operating Systems**: macOS, Linux, Windows (PowerShell / WSL)

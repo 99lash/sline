@@ -28,7 +28,7 @@ Run `sline doctor` and paste the diagnostic output below:
 - **Terminal Emulator**: (e.g. Ghostty, Alacritty, iTerm2, Kitty, Windows Terminal)
 - **Node Version**: (`node -v`)
 - **sline Version**: (`sline --version`)
-- **Target AI CLI**: [ ] Antigravity CLI [ ] Claude Code [ ] Other
+- **Target AI CLI**: [ ] Antigravity CLI [ ] Other
 
 ---
 

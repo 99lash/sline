@@ -1,11 +1,11 @@
 # sline Documentation
 
-Welcome to the official documentation for **sline** — the Next-Gen CLI Statusline and Quota Manager for Agentic AI Terminals (Google Antigravity CLI and Claude Code).
+Welcome to the official documentation for **sline** — the Next-Gen CLI Statusline and Quota Manager for the Google Antigravity CLI (`agy`).
 
 ## Key Highlights
 
 - **Zero AI Token Overhead**: Local configuration via interactive TUI and single CLI commands with zero LLM context window consumption.
-- **Sub-15ms Latency Budget**: High-performance standalone ECMAScript runtime hook executing in ~0.38ms.
+- **Minimal Latency Overhead**: High-performance standalone ECMAScript runtime hook designed for instant sub-turn execution.
 - **Dual Interface Modes**:
   - `gh` style single CLI commands for automation and dotfiles scripts.
   - `gh-dash` / Jules style interactive TUI dashboard.

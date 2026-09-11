@@ -5,7 +5,7 @@ Welcome to the **sline** hands-on open-source contribution workshop. This curric
 ## Workshop Objectives
 
 1. Understand monorepo architecture with `pnpm` workspaces.
-2. Experience dual-tier architecture and strict performance budgeting (<15ms).
+2. Experience dual-tier architecture and performance budgeting for prompt hooks.
 3. Implement, test, and submit a real open-source contribution Pull Request.
 
 ## Choose Your Contribution Path

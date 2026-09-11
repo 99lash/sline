@@ -1,12 +1,11 @@
 # sline
 
 **Agentic CLI Statusline and Terminal Dashboard**  
-Configurable, low-latency (<15ms), zero-token statusline footers and management tools for AI terminals.
+Configurable, lightweight, zero-token statusline footers and management tools for AI terminals.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![pnpm workspace](https://img.shields.io/badge/pnpm-monorepo-orange.svg)](pnpm-workspace.yaml)
+[![pnpm Version](https://img.shields.io/badge/pnpm-%3E%3D9.0.0-orange.svg)](package.json)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](package.json)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 [Features](#key-features) | [Quickstart](#quickstart) | [CLI Reference](#cli-reference) | [Documentation](#documentation) | [Contributing](#contributing) | [License](#license)
 
@@ -14,7 +13,7 @@ Configurable, low-latency (<15ms), zero-token statusline footers and management 
 
 ## Overview
 
-`sline` is a command-line interface and terminal dashboard designed to configure, customize, and manage statusline footers for agentic AI terminals (supporting Antigravity CLI and Claude Code).
+`sline` is a command-line interface and terminal dashboard designed to configure, customize, and manage statusline footers for the Google Antigravity CLI (`agy`).
 
 Instead of consuming AI context window tokens to modify prompt footers, `sline` enables local configuration, instant previews, and widget management via single commands or an interactive terminal dashboard.
 
@@ -23,7 +22,7 @@ Instead of consuming AI context window tokens to modify prompt footers, `sline` 
 | Antigravity Statusline Manager (sline) v1.0.0              [Preset: dev] |
 +--------------------------------------------------------------------------+
 | > LIVE STATUSLINE PREVIEW:                                               |
-| [ Claude 3.7 Sonnet ] -- [ Quota: 86% (2h 15m) ] -- [ main* ]            |
+| [ Gemini 2.5 Pro ] -- [ Quota: 86% (2h 15m) ] -- [ main* ]               |
 +--------------------------------------------------------------------------+
 | Active Widgets                      | Widget / Theme Inspector           |
 | [x] 1. model-name                   | Selected: model-name               |
@@ -43,7 +42,7 @@ Instead of consuming AI context window tokens to modify prompt footers, `sline` 
 ## Key Features
 
 - **Zero AI Token Overhead**: Configure and manage footers locally without consuming LLM context window tokens.
-- **Sub-15ms Hook Latency**: Compiles and deploys a standalone, zero-dependency hook script to the terminal runtime.
+- **Zero-Dependency Hook Runtime**: Compiles and deploys an ultra-lean, non-blocking hook script to the terminal runtime.
 - **Dual Interface Modes**:
   - Scriptable, single-command CLI for automation and dotfiles.
   - Interactive full-screen terminal dashboard with real-time statusline preview.
@@ -62,13 +61,13 @@ Install `sline` globally using your preferred package manager:
 
 ```bash
 # Using npm
-npm install -g @sline/cli
+npm install -g sline
 
 # Using pnpm
-pnpm add -g @sline/cli
+pnpm add -g sline
 
 # Or run directly without installation
-npx @sline/cli
+npx sline
 ```
 
 ### Initial Setup

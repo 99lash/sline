@@ -1,4 +1,4 @@
-# Two-Tier Architecture & Sub-15ms Latency Budget
+# Two-Tier Architecture & Performance Design
 
 `sline` achieves high performance and rich interactive management through a strict two-tier architecture.
 
@@ -20,7 +20,7 @@
                               └─ CJK Width TrueColor Wrap (<1ms)
                               │
                               ▼
-                     [ Rendered Statusline ] (<15ms)
+                     [ Rendered Statusline ] (Instant / Sub-turn)
 ```
 
 ## 1. Management Tier
@@ -32,4 +32,4 @@
 - Zero external runtime dependencies.
 - Standalone `.mjs` module inlining `@sline/core`.
 - Asynchronous background quota updates via detached `proc.unref()`.
-- Average in-process latency: **~0.38ms**.
+- Fast in-process execution without loading heavy CLI or UI frameworks.
