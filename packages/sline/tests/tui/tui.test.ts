@@ -107,13 +107,13 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     });
     expect(fullHeader).toBeDefined();
     // Verify outer box border is completely stripped
-    expect(fullHeader.props.borderStyle).toBeUndefined();
-    expect(fullHeader.props.borderColor).toBeUndefined();
-    expect(fullHeader.props.flexDirection).toBe('row');
+    expect(fullHeader!.props.borderStyle).toBeUndefined();
+    expect(fullHeader!.props.borderColor).toBeUndefined();
+    expect(fullHeader!.props.flexDirection).toBe('row');
 
     // Verify ASCII logo is wrapped in a dedicated fixed-width box with flexShrink=0
-    expect(fullHeader.props.children[0].props.width).toBe(30);
-    expect(fullHeader.props.children[0].props.flexShrink).toBe(0);
+    expect(fullHeader!.props.children[0].props.width).toBe(30);
+    expect(fullHeader!.props.children[0].props.flexShrink).toBe(0);
 
     const fullSerialized = JSON.stringify(fullHeader);
     // Verify legacy "Target: Antigravity CLI" is removed
@@ -138,13 +138,13 @@ describe('TUI Components & Keybindings Unit Tests', () => {
       columns: 60
     });
     expect(columnHeader).toBeDefined();
-    expect(columnHeader.props.borderStyle).toBeUndefined();
-    expect(columnHeader.props.borderColor).toBeUndefined();
-    expect(columnHeader.props.flexDirection).toBe('column');
+    expect(columnHeader!.props.borderStyle).toBeUndefined();
+    expect(columnHeader!.props.borderColor).toBeUndefined();
+    expect(columnHeader!.props.flexDirection).toBe('column');
 
     // Verify ASCII logo is wrapped in a dedicated fixed-width box with flexShrink=0
-    expect(columnHeader.props.children[0].props.width).toBe(30);
-    expect(columnHeader.props.children[0].props.flexShrink).toBe(0);
+    expect(columnHeader!.props.children[0].props.width).toBe(30);
+    expect(columnHeader!.props.children[0].props.flexShrink).toBe(0);
 
     const columnSerialized = JSON.stringify(columnHeader);
     expect(columnSerialized).not.toContain('Target: Antigravity CLI');
@@ -179,9 +179,9 @@ describe('TUI Components & Keybindings Unit Tests', () => {
       activePreset: 'default'
     });
     expect(defaultHeader).toBeDefined();
-    expect(defaultHeader.props.borderStyle).toBeUndefined();
-    expect(defaultHeader.props.borderColor).toBeUndefined();
-    expect(defaultHeader.props.flexDirection).toBe('row');
+    expect(defaultHeader!.props.borderStyle).toBeUndefined();
+    expect(defaultHeader!.props.borderColor).toBeUndefined();
+    expect(defaultHeader!.props.flexDirection).toBe('row');
     const defaultSerialized = JSON.stringify(defaultHeader);
     expect(defaultSerialized).not.toContain('Target: Antigravity CLI');
     expect(defaultSerialized).toContain('sline');
@@ -326,8 +326,8 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     expect(rendered).toBeDefined();
     // Verify outer box border is stripped
-    expect(rendered.props.borderStyle).toBeUndefined();
-    expect(rendered.props.borderColor).toBeUndefined();
+    expect(rendered!.props.borderStyle).toBeUndefined();
+    expect(rendered!.props.borderColor).toBeUndefined();
 
     // Verify WidgetList renders without emojis
     const serialized = JSON.stringify(rendered);
@@ -456,10 +456,10 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const renderedNoStatus = Footer({});
     expect(renderedNoStatus).toBeDefined();
-    expect(renderedNoStatus.props.marginTop).toBeUndefined();
+    expect(renderedNoStatus!.props.marginTop).toBeUndefined();
 
     // Verify top divider Box presence and styling
-    const dividerNoStatus = renderedNoStatus.props.children[0];
+    const dividerNoStatus = renderedNoStatus!.props.children[0];
     expect(dividerNoStatus).toBeDefined();
     expect(dividerNoStatus.props.borderStyle).toBe('single');
     expect(dividerNoStatus.props.borderColor).toBe('#27272a');
@@ -471,10 +471,10 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(dividerNoStatus.props.marginBottom).toBe(0);
 
     // Status message slot is falsy when no status message
-    expect(renderedNoStatus.props.children[1]).toBeFalsy();
+    expect(renderedNoStatus!.props.children[1]).toBeFalsy();
 
     // Verify shortcut keys in controls
-    const controls = renderedNoStatus.props.children[2];
+    const controls = renderedNoStatus!.props.children[2];
     expect(controls).toBeDefined();
     // Verify action elements are wrapped in a flex container with flexWrap="wrap"
     expect(controls.props.flexWrap).toBe('wrap');
@@ -511,15 +511,15 @@ describe('TUI Components & Keybindings Unit Tests', () => {
 
     const renderedWithStatus = Footer({ statusMessage: statusMsg });
     expect(renderedWithStatus).toBeDefined();
-    expect(renderedWithStatus.props.marginTop).toBeUndefined();
+    expect(renderedWithStatus!.props.marginTop).toBeUndefined();
 
     // Top divider is still present at index 0
-    expect(renderedWithStatus.props.children[0].props.borderTop).toBe(true);
-    expect(renderedWithStatus.props.children[0].props.borderColor).toBe('#27272a');
+    expect(renderedWithStatus!.props.children[0].props.borderTop).toBe(true);
+    expect(renderedWithStatus!.props.children[0].props.borderColor).toBe('#27272a');
 
     // Status message rendered at index 1
-    expect(renderedWithStatus.props.children[1]).toBeTruthy();
-    expect(renderedWithStatus.props.children[1].props.children.props.children).toBe(statusMsg);
+    expect(renderedWithStatus!.props.children[1]).toBeTruthy();
+    expect(renderedWithStatus!.props.children[1].props.children.props.children).toBe(statusMsg);
   });
 
   it('integrates App layout with Header, LivePreview, WidgetList, and Footer vertical spacing', async () => {
