@@ -1,6 +1,22 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 
+export interface FooterAction {
+  key: string;
+  label: string;
+}
+
+export const FOOTER_ACTIONS: FooterAction[] = [
+  { key: '[Space]', label: 'Toggle' },
+  { key: '[Shift+↑/↓]', label: 'Reorder' },
+  { key: '[T]', label: 'Theme' },
+  { key: '[P]', label: 'Presets' },
+  { key: '[X]', label: 'Sep' },
+  { key: '[L]', label: 'Lang' },
+  { key: '[S]', label: 'Save' },
+  { key: '[Q]', label: 'Quit' }
+];
+
 export interface FooterProps {
   statusMessage?: string;
 }
@@ -25,17 +41,15 @@ export const Footer: React.FC<FooterProps> = ({ statusMessage }) => {
           </Text>
         </Box>
       )}
-      <Box justifyContent="space-between" width="100%">
-        <Text>
-          <Text bold color="white">[Space]</Text> <Text color="#737373">Toggle</Text>{' '}
-          <Text bold color="white">[Shift+↑/↓]</Text> <Text color="#737373">Reorder</Text>{' '}
-          <Text bold color="white">[T]</Text> <Text color="#737373">Theme</Text>{' '}
-          <Text bold color="white">[P]</Text> <Text color="#737373">Presets</Text>{' '}
-          <Text bold color="white">[X]</Text> <Text color="#737373">Sep</Text>{' '}
-          <Text bold color="white">[L]</Text> <Text color="#737373">Lang</Text>{' '}
-          <Text bold color="white">[S]</Text> <Text color="#737373">Save</Text>{' '}
-          <Text bold color="white">[Q]</Text> <Text color="#737373">Quit</Text>
-        </Text>
+      <Box flexWrap="wrap" width="100%">
+        {FOOTER_ACTIONS.map(action => (
+          <Box key={action.key} marginRight={1}>
+            <Text>
+              <Text bold color="white">{action.key}</Text>
+              <Text color="#737373">{'\u00A0' + action.label}</Text>
+            </Text>
+          </Box>
+        ))}
       </Box>
     </Box>
   );

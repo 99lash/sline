@@ -21,6 +21,7 @@ import {
   SeparatorModal,
   LanguageModal,
   Footer,
+  FOOTER_ACTIONS,
   Header,
   formatAsciiLogo,
   SLINE_ASCII_LOGO
@@ -475,6 +476,23 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     // Verify shortcut keys in controls
     const controls = renderedNoStatus.props.children[2];
     expect(controls).toBeDefined();
+    // Verify action elements are wrapped in a flex container with flexWrap="wrap"
+    expect(controls.props.flexWrap).toBe('wrap');
+    expect(Array.isArray(controls.props.children)).toBe(true);
+    expect(controls.props.children.length).toBe(FOOTER_ACTIONS.length);
+
+    // Verify each action element is grouped as a discrete box with non-breaking space
+    for (let i = 0; i < FOOTER_ACTIONS.length; i++) {
+      const actionBox = controls.props.children[i];
+      expect(actionBox.props.marginRight).toBe(1);
+      const textChildren = actionBox.props.children.props.children;
+      // Key is bold white
+      expect(textChildren[0].props.children).toBe(FOOTER_ACTIONS[i].key);
+      expect(textChildren[0].props.bold).toBe(true);
+      // Label has leading non-breaking space to prevent intra-element wrap
+      expect(textChildren[1].props.children).toBe(`\u00A0${FOOTER_ACTIONS[i].label}`);
+    }
+
     const serializedControls = JSON.stringify(controls);
     expect(serializedControls).toContain('[Space]');
     expect(serializedControls).toContain('[Shift+↑/↓]');
