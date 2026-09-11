@@ -83,6 +83,16 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
       return;
     }
 
+    // Redraw screen on Ctrl+L across all view modes
+    if (key.ctrl && (input === 'l' || input === 'L')) {
+      if (typeof write === 'function') {
+        write('\x1b[2J\x1b[3J\x1b[H');
+      }
+      setRedrawTick(t => t + 1);
+      setStatusMessage('✓ Screen redrawn');
+      return;
+    }
+
     // Modal / Setting Interaction Mode
     if (viewMode !== 'widgets') {
       if (key.escape) {
@@ -207,16 +217,6 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
     if (input === 'q' || input === 'Q' || key.escape) {
       if (onExit) onExit();
       exit();
-      return;
-    }
-
-    // Redraw screen on Ctrl+L
-    if (key.ctrl && (input === 'l' || input === 'L')) {
-      if (typeof write === 'function') {
-        write('\x1b[2J\x1b[3J\x1b[H');
-      }
-      setRedrawTick(t => t + 1);
-      setStatusMessage('✓ Screen redrawn');
       return;
     }
 

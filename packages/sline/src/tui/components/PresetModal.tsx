@@ -23,7 +23,7 @@ export const PresetModal: React.FC<PresetModalProps> = ({
       id: name,
       title: `${name.padEnd(16)} [Theme: ${theme}]`,
       subtitle: p?.description || undefined,
-      active: config.activePreset === name
+      active: (config.activePreset || 'default') === name
     };
   });
 
