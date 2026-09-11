@@ -13,6 +13,7 @@ export * from './components/ThemeModal.js';
 export * from './components/PresetModal.js';
 export * from './components/SeparatorModal.js';
 export * from './components/LanguageModal.js';
+export * from './components/SelectionList.js';
 export * from './components/OnboardingWizard.js';
 
 /**

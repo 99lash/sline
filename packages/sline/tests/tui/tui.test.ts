@@ -24,7 +24,9 @@ import {
   FOOTER_ACTIONS,
   Header,
   formatAsciiLogo,
-  SLINE_ASCII_LOGO
+  SLINE_ASCII_LOGO,
+  SelectionList,
+  computeSelectionWindow
 } from '../../src/index.js';
 import React from 'react';
 
@@ -603,5 +605,121 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(previewEl.props.config).toBe(config);
     expect(previewEl.props.columns).toBe(90);
   });
+
+  it('computes scrolling window for generic selection list items', () => {
+    const items = Array.from({ length: 15 }, (_, i) => ({
+      id: `item-${i + 1}`,
+      title: `Item ${i + 1}`,
+      active: i === 0
+    }));
+
+    // Small list fits entirely
+    const small = computeSelectionWindow(items.slice(0, 5), 2, 8);
+    expect(small.startIndex).toBe(0);
+    expect(small.endIndex).toBe(5);
+    expect(small.itemsAbove).toBe(0);
+    expect(small.itemsBelow).toBe(0);
+    expect(small.visibleItems.length).toBe(5);
+
+    // Selected item near top of list > windowSize
+    const top = computeSelectionWindow(items, 1, 8);
+    expect(top.startIndex).toBe(0);
+    expect(top.endIndex).toBe(8);
+    expect(top.itemsAbove).toBe(0);
+    expect(top.itemsBelow).toBe(7);
+    expect(top.visibleItems[0]!.id).toBe('item-1');
+    expect(top.visibleItems.length).toBe(8);
+
+    // Selected item in middle
+    const mid = computeSelectionWindow(items, 7, 8);
+    expect(mid.startIndex).toBe(3);
+    expect(mid.endIndex).toBe(11);
+    expect(mid.itemsAbove).toBe(3);
+    expect(mid.itemsBelow).toBe(4);
+    expect(mid.visibleItems[0]!.id).toBe('item-4');
+
+    // Selected item at bottom
+    const bottom = computeSelectionWindow(items, 14, 8);
+    expect(bottom.startIndex).toBe(7);
+    expect(bottom.endIndex).toBe(15);
+    expect(bottom.itemsAbove).toBe(7);
+    expect(bottom.itemsBelow).toBe(0);
+    expect(bottom.visibleItems[bottom.visibleItems.length - 1]!.id).toBe('item-15');
+  });
+
+  it('renders SelectionList with windowing, selection cursor, active badge, subtitles, and borderless layout without navigation keys', () => {
+    const items = [
+      { id: 'theme-1', title: 'Antigravity Neon', subtitle: '↳ High-contrast neon theme', active: true },
+      { id: 'theme-2', title: 'Dracula', subtitle: 'Classic dark palette' },
+      { id: 'theme-3', title: 'Monochrome', active: false },
+      { id: 'theme-4', title: 'Solarized Dark' }
+    ];
+
+    const rendered = SelectionList({
+      title: 'Select a Color Theme',
+      items,
+      selectedIndex: 0,
+      width: 70
+    });
+
+    expect(rendered).toBeDefined();
+
+    // Verify outer box has no border box (borderStyle is undefined)
+    expect(rendered!.props.borderStyle).toBeUndefined();
+    expect(rendered!.props.borderColor).toBeUndefined();
+    expect(rendered!.props.paddingX).toBe(1);
+    expect(rendered!.props.width).toBe(70);
+
+    const serialized = JSON.stringify(rendered);
+
+    // Verify title renders with count: <Text bold color="white">{title} ({items.length} available)</Text>
+    expect(serialized).toContain('Select a Color Theme (4 available)');
+
+    // Verify '❯ ' cursor on selected item, '  ' on unselected items
+    expect(serialized).toContain('❯ Antigravity Neon');
+    expect(serialized).toContain('  Dracula');
+    expect(serialized).toContain('  Monochrome');
+
+    // Verify (active) badge for items with active: true
+    expect(serialized).toContain('(active)');
+
+    // Verify indented subtitle ↳ ... for selected item with subtitle
+    expect(serialized).toContain('↳ High-contrast neon theme');
+
+    // Verify unselected item subtitle is not shown when selectedIndex is 0
+    expect(serialized).not.toContain('Classic dark palette');
+
+    // Verify SelectionList has NO internal navigation key string ([↑/↓] Navigate)
+    expect(serialized).not.toContain('[↑/↓] Navigate');
+    expect(serialized).not.toContain('[Enter] Select');
+    expect(serialized).not.toContain('[Esc] Cancel');
+
+    // Test when selectedIndex changes to 1 (with subtitle without ↳)
+    const rendered2 = SelectionList({
+      title: 'Select a Color Theme',
+      items,
+      selectedIndex: 1
+    });
+    const serialized2 = JSON.stringify(rendered2);
+    expect(serialized2).toContain('  Antigravity Neon');
+    expect(serialized2).toContain('❯ Dracula');
+    expect(serialized2).toContain('↳ Classic dark palette');
+
+    // Test windowing indicator lines (... and X more items)
+    const manyItems = Array.from({ length: 15 }, (_, i) => ({
+      id: `opt-${i}`,
+      title: `Option ${i}`
+    }));
+    const windowedRendered = SelectionList({
+      title: 'Options',
+      items: manyItems,
+      selectedIndex: 5,
+      windowSize: 5
+    });
+    const windowedSerialized = JSON.stringify(windowedRendered);
+    expect(windowedSerialized).toContain('... and 3 more items');
+    expect(windowedSerialized).toContain('... and 7 more items');
+  });
 });
+
 
