@@ -22,9 +22,14 @@ import {
   LanguageModal,
   Footer,
   FOOTER_ACTIONS,
+  WIDGET_FOOTER_ACTIONS,
+  SETTINGS_FOOTER_ACTIONS,
   Header,
   formatAsciiLogo,
-  SLINE_ASCII_LOGO
+  SLINE_ASCII_LOGO,
+  SelectionList,
+  computeSelectionWindow,
+  type TuiViewMode
 } from '../../src/index.js';
 import React from 'react';
 
@@ -348,30 +353,95 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(typeof LanguageModal).toBe('function');
 
     const config = {
-      theme: 'default',
+      theme: 'antigravity-neon',
       language: 'en' as const,
-      separator: 'pipe' as const,
+      separator: 'slant' as const,
+      activePreset: 'minimal',
       presets: {
         default: { theme: 'default', widgets: [] },
         minimal: { theme: 'monochrome', widgets: [] }
       }
     };
 
-    const themeEl = React.createElement(ThemeModal, { config, selectedIndex: 0 });
-    expect(themeEl.type).toBe(ThemeModal);
-    expect(themeEl.props.selectedIndex).toBe(0);
+    // 1. ThemeModal
+    const themeEl = ThemeModal({ config, selectedIndex: 0, windowSize: 6, width: 80 });
+    expect(themeEl.type).toBe(SelectionList);
+    expect(themeEl.props.borderStyle).toBeUndefined();
+    expect(themeEl.props.borderColor).toBeUndefined();
+    expect(themeEl.props.windowSize).toBe(6);
+    expect(themeEl.props.width).toBe(80);
+    const renderedTheme = SelectionList(themeEl.props);
+    expect(renderedTheme.props.borderStyle).toBeUndefined();
+    expect(renderedTheme.props.borderColor).toBeUndefined();
+    const serializedTheme = JSON.stringify(renderedTheme);
+    expect(serializedTheme).not.toContain('[↑/↓] Navigate');
+    expect(serializedTheme).not.toContain('[Enter] Select');
+    expect(serializedTheme).not.toContain('[Esc] Cancel');
+    expect(serializedTheme).toContain('Color Themes');
+    expect(serializedTheme).toContain('available');
+    expect(serializedTheme).toContain('❯ ');
+    expect(serializedTheme).toContain('  ');
+    expect(serializedTheme).toContain('(active)');
 
-    const presetEl = React.createElement(PresetModal, { config, selectedIndex: 0 });
-    expect(presetEl.type).toBe(PresetModal);
-    expect(presetEl.props.selectedIndex).toBe(0);
+    // 2. PresetModal
+    const presetEl = PresetModal({ config, selectedIndex: 0, windowSize: 6, width: 80 });
+    expect(presetEl.type).toBe(SelectionList);
+    expect(presetEl.props.borderStyle).toBeUndefined();
+    expect(presetEl.props.borderColor).toBeUndefined();
+    expect(presetEl.props.windowSize).toBe(6);
+    expect(presetEl.props.width).toBe(80);
+    const renderedPreset = SelectionList(presetEl.props);
+    expect(renderedPreset.props.borderStyle).toBeUndefined();
+    expect(renderedPreset.props.borderColor).toBeUndefined();
+    const serializedPreset = JSON.stringify(renderedPreset);
+    expect(serializedPreset).not.toContain('[↑/↓] Navigate');
+    expect(serializedPreset).not.toContain('[Enter] Select');
+    expect(serializedPreset).not.toContain('[Esc] Cancel');
+    expect(serializedPreset).toContain('Statusline Presets');
+    expect(serializedPreset).toContain('available');
+    expect(serializedPreset).toContain('❯ ');
+    expect(serializedPreset).toContain('  ');
+    expect(serializedPreset).toContain('(active)');
 
-    const separatorEl = React.createElement(SeparatorModal, { config, selectedIndex: 0 });
-    expect(separatorEl.type).toBe(SeparatorModal);
-    expect(separatorEl.props.selectedIndex).toBe(0);
+    // 3. SeparatorModal
+    const separatorEl = SeparatorModal({ config, selectedIndex: 0, windowSize: 6, width: 80 });
+    expect(separatorEl.type).toBe(SelectionList);
+    expect(separatorEl.props.borderStyle).toBeUndefined();
+    expect(separatorEl.props.borderColor).toBeUndefined();
+    expect(separatorEl.props.windowSize).toBe(6);
+    expect(separatorEl.props.width).toBe(80);
+    const renderedSeparator = SelectionList(separatorEl.props);
+    expect(renderedSeparator.props.borderStyle).toBeUndefined();
+    expect(renderedSeparator.props.borderColor).toBeUndefined();
+    const serializedSeparator = JSON.stringify(renderedSeparator);
+    expect(serializedSeparator).not.toContain('[↑/↓] Navigate');
+    expect(serializedSeparator).not.toContain('[Enter] Select');
+    expect(serializedSeparator).not.toContain('[Esc] Cancel');
+    expect(serializedSeparator).toContain('Badge Separators');
+    expect(serializedSeparator).toContain('available');
+    expect(serializedSeparator).toContain('❯ ');
+    expect(serializedSeparator).toContain('  ');
+    expect(serializedSeparator).toContain('(active)');
 
-    const languageEl = React.createElement(LanguageModal, { config, selectedIndex: 0 });
-    expect(languageEl.type).toBe(LanguageModal);
-    expect(languageEl.props.selectedIndex).toBe(0);
+    // 4. LanguageModal
+    const languageEl = LanguageModal({ config, selectedIndex: 0, windowSize: 6, width: 80 });
+    expect(languageEl.type).toBe(SelectionList);
+    expect(languageEl.props.borderStyle).toBeUndefined();
+    expect(languageEl.props.borderColor).toBeUndefined();
+    expect(languageEl.props.windowSize).toBe(6);
+    expect(languageEl.props.width).toBe(80);
+    const renderedLanguage = SelectionList(languageEl.props);
+    expect(renderedLanguage.props.borderStyle).toBeUndefined();
+    expect(renderedLanguage.props.borderColor).toBeUndefined();
+    const serializedLanguage = JSON.stringify(renderedLanguage);
+    expect(serializedLanguage).not.toContain('[↑/↓] Navigate');
+    expect(serializedLanguage).not.toContain('[Enter] Select');
+    expect(serializedLanguage).not.toContain('[Esc] Cancel');
+    expect(serializedLanguage).toContain('Language / 選擇語系 / 言語の選擇');
+    expect(serializedLanguage).toContain('available');
+    expect(serializedLanguage).toContain('❯ ');
+    expect(serializedLanguage).toContain('  ');
+    expect(serializedLanguage).toContain('(active)');
   });
 
   it('toggles widget enabled status in list', () => {
@@ -522,6 +592,59 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(renderedWithStatus!.props.children[1].props.children.props.children).toBe(statusMsg);
   });
 
+  it('supports dynamic footer actions and provides SETTINGS_FOOTER_ACTIONS and WIDGET_FOOTER_ACTIONS', () => {
+    // Verify SETTINGS_FOOTER_ACTIONS contains exactly: [↑/↓] Navigate, [Enter] Apply, [Esc] Cancel
+    expect(SETTINGS_FOOTER_ACTIONS).toEqual([
+      { key: '[↑/↓]', label: 'Navigate' },
+      { key: '[Enter]', label: 'Apply' },
+      { key: '[Esc]', label: 'Cancel' }
+    ]);
+
+    // Verify WIDGET_FOOTER_ACTIONS matches the standard 8 widget actions
+    expect(WIDGET_FOOTER_ACTIONS).toEqual([
+      { key: '[Space]', label: 'Toggle' },
+      { key: '[Shift+↑/↓]', label: 'Reorder' },
+      { key: '[T]', label: 'Theme' },
+      { key: '[P]', label: 'Presets' },
+      { key: '[X]', label: 'Sep' },
+      { key: '[L]', label: 'Lang' },
+      { key: '[S]', label: 'Save' },
+      { key: '[Q]', label: 'Quit' }
+    ]);
+
+    // Verify FOOTER_ACTIONS is aliased to WIDGET_FOOTER_ACTIONS for backwards compatibility
+    expect(FOOTER_ACTIONS).toBe(WIDGET_FOOTER_ACTIONS);
+
+    // Test Footer component with actions: SETTINGS_FOOTER_ACTIONS
+    const renderedSettings = Footer({ actions: SETTINGS_FOOTER_ACTIONS });
+    const serializedSettings = JSON.stringify(renderedSettings);
+    expect(serializedSettings).toContain('[↑/↓]');
+    expect(serializedSettings).toContain('Navigate');
+    expect(serializedSettings).toContain('[Enter]');
+    expect(serializedSettings).toContain('Apply');
+    expect(serializedSettings).toContain('[Esc]');
+    expect(serializedSettings).toContain('Cancel');
+
+    expect(serializedSettings).not.toContain('[Space]');
+    expect(serializedSettings).not.toContain('[Shift+↑/↓]');
+    expect(serializedSettings).not.toContain('[T]');
+    expect(serializedSettings).not.toContain('[P]');
+    expect(serializedSettings).not.toContain('[X]');
+    expect(serializedSettings).not.toContain('[L]');
+    expect(serializedSettings).not.toContain('[S]');
+    expect(serializedSettings).not.toContain('[Q]');
+
+    // Test Footer component with no actions passed - defaults to WIDGET_FOOTER_ACTIONS
+    const renderedDefault = Footer({});
+    const serializedDefault = JSON.stringify(renderedDefault);
+    for (const action of WIDGET_FOOTER_ACTIONS) {
+      expect(serializedDefault).toContain(action.key);
+      expect(serializedDefault).toContain(action.label);
+    }
+    const defaultControls = renderedDefault!.props.children[2];
+    expect(defaultControls.props.children.length).toBe(WIDGET_FOOTER_ACTIONS.length);
+  });
+
   it('integrates App layout with Header, LivePreview, WidgetList, and Footer vertical spacing', async () => {
     const { render } = await import('ink');
     const { PassThrough } = await import('node:stream');
@@ -603,5 +726,462 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     expect(previewEl.props.config).toBe(config);
     expect(previewEl.props.columns).toBe(90);
   });
+
+  it('computes scrolling window for generic selection list items', () => {
+    const items = Array.from({ length: 15 }, (_, i) => ({
+      id: `item-${i + 1}`,
+      title: `Item ${i + 1}`,
+      active: i === 0
+    }));
+
+    // Small list fits entirely
+    const small = computeSelectionWindow(items.slice(0, 5), 2, 8);
+    expect(small.startIndex).toBe(0);
+    expect(small.endIndex).toBe(5);
+    expect(small.itemsAbove).toBe(0);
+    expect(small.itemsBelow).toBe(0);
+    expect(small.visibleItems.length).toBe(5);
+
+    // Selected item near top of list > windowSize
+    const top = computeSelectionWindow(items, 1, 8);
+    expect(top.startIndex).toBe(0);
+    expect(top.endIndex).toBe(8);
+    expect(top.itemsAbove).toBe(0);
+    expect(top.itemsBelow).toBe(7);
+    expect(top.visibleItems[0]!.id).toBe('item-1');
+    expect(top.visibleItems.length).toBe(8);
+
+    // Selected item in middle
+    const mid = computeSelectionWindow(items, 7, 8);
+    expect(mid.startIndex).toBe(3);
+    expect(mid.endIndex).toBe(11);
+    expect(mid.itemsAbove).toBe(3);
+    expect(mid.itemsBelow).toBe(4);
+    expect(mid.visibleItems[0]!.id).toBe('item-4');
+
+    // Selected item at bottom
+    const bottom = computeSelectionWindow(items, 14, 8);
+    expect(bottom.startIndex).toBe(7);
+    expect(bottom.endIndex).toBe(15);
+    expect(bottom.itemsAbove).toBe(7);
+    expect(bottom.itemsBelow).toBe(0);
+    expect(bottom.visibleItems[bottom.visibleItems.length - 1]!.id).toBe('item-15');
+  });
+
+  it('renders SelectionList with windowing, selection cursor, active badge, subtitles, and borderless layout without navigation keys', () => {
+    const items = [
+      { id: 'theme-1', title: 'Antigravity Neon', subtitle: '↳ High-contrast neon theme', active: true },
+      { id: 'theme-2', title: 'Dracula', subtitle: 'Classic dark palette' },
+      { id: 'theme-3', title: 'Monochrome', active: false },
+      { id: 'theme-4', title: 'Solarized Dark' }
+    ];
+
+    const rendered = SelectionList({
+      title: 'Select a Color Theme',
+      items,
+      selectedIndex: 0,
+      width: 70
+    });
+
+    expect(rendered).toBeDefined();
+
+    // Verify outer box has no border box (borderStyle is undefined)
+    expect(rendered!.props.borderStyle).toBeUndefined();
+    expect(rendered!.props.borderColor).toBeUndefined();
+    expect(rendered!.props.paddingX).toBe(1);
+    expect(rendered!.props.width).toBe(70);
+
+    const serialized = JSON.stringify(rendered);
+
+    // Verify title renders with count: <Text bold color="white">{title} ({items.length} available)</Text>
+    expect(serialized).toContain('Select a Color Theme (4 available)');
+
+    // Verify '❯ ' cursor on selected item, '  ' on unselected items
+    expect(serialized).toContain('❯ Antigravity Neon');
+    expect(serialized).toContain('  Dracula');
+    expect(serialized).toContain('  Monochrome');
+
+    // Verify (active) badge for items with active: true
+    expect(serialized).toContain('(active)');
+
+    // Verify indented subtitle ↳ ... for selected item with subtitle
+    expect(serialized).toContain('↳ High-contrast neon theme');
+
+    // Verify unselected item subtitle is not shown when selectedIndex is 0
+    expect(serialized).not.toContain('Classic dark palette');
+
+    // Verify SelectionList has NO internal navigation key string ([↑/↓] Navigate)
+    expect(serialized).not.toContain('[↑/↓] Navigate');
+    expect(serialized).not.toContain('[Enter] Select');
+    expect(serialized).not.toContain('[Esc] Cancel');
+
+    // Test when selectedIndex changes to 1 (with subtitle without ↳)
+    const rendered2 = SelectionList({
+      title: 'Select a Color Theme',
+      items,
+      selectedIndex: 1
+    });
+    const serialized2 = JSON.stringify(rendered2);
+    expect(serialized2).toContain('  Antigravity Neon');
+    expect(serialized2).toContain('❯ Dracula');
+    expect(serialized2).toContain('↳ Classic dark palette');
+
+    // Test windowing indicator lines (... and X more items)
+    const manyItems = Array.from({ length: 15 }, (_, i) => ({
+      id: `opt-${i}`,
+      title: `Option ${i}`
+    }));
+    const windowedRendered = SelectionList({
+      title: 'Options',
+      items: manyItems,
+      selectedIndex: 5,
+      windowSize: 5
+    });
+    const windowedSerialized = JSON.stringify(windowedRendered);
+    expect(windowedSerialized).toContain('... and 3 more items');
+    expect(windowedSerialized).toContain('... and 7 more items');
+  });
 });
+
+describe('ViewMode State Machine & Interactive Live Preview Integration Tests', () => {
+  async function createTestApp(customConfig?: Partial<any>) {
+    const { render } = await import('ink');
+    const { PassThrough } = await import('node:stream');
+
+    const stdin = new PassThrough();
+    (stdin as any).isTTY = true;
+    (stdin as any).setRawMode = vi.fn();
+    (stdin as any).ref = vi.fn();
+    (stdin as any).unref = vi.fn();
+
+    const stdout = new PassThrough();
+    (stdout as any).columns = 80;
+    (stdout as any).rows = 24;
+
+    let lastOutput = '';
+    stdout.on('data', chunk => {
+      lastOutput += chunk.toString();
+    });
+
+    const baseConfig = {
+      theme: 'antigravity-neon',
+      language: 'en' as const,
+      separator: 'slant' as const,
+      activePreset: 'default',
+      presets: {
+        default: {
+          theme: 'antigravity-neon',
+          separator: 'slant',
+          language: 'en',
+          widgets: [
+            { id: 'model-name', enabled: true },
+            { id: 'quota', enabled: true }
+          ]
+        },
+        minimal: {
+          theme: 'dracula',
+          separator: 'pipe',
+          language: 'en',
+          widgets: [{ id: 'model-name', enabled: true }]
+        }
+      },
+      widgets: [
+        { id: 'model-name', enabled: true },
+        { id: 'quota', enabled: true }
+      ],
+      ...customConfig
+    };
+
+    let currentConfig = baseConfig;
+
+    const instance = render(
+      React.createElement(App as any, {
+        initialConfig: baseConfig,
+        onConfigChange: (cfg: any) => {
+          currentConfig = cfg;
+        }
+      }),
+      { stdout, stdin, debug: true }
+    );
+
+    const delay = (ms = 40) => new Promise(r => setTimeout(r, ms));
+    await delay(40);
+
+    return {
+      instance,
+      stdin,
+      stdout,
+      getConfig: () => currentConfig,
+      getOutput: () => lastOutput,
+      clearOutput: () => {
+        lastOutput = '';
+      },
+      sendKey: async (key: string, waitMs = 50) => {
+        stdin.write(key);
+        await delay(waitMs);
+      },
+      cleanup: () => {
+        instance.unmount();
+      }
+    };
+  }
+
+  it('validates exported TuiViewMode type', () => {
+    const modes: TuiViewMode[] = ['widgets', 'themes', 'presets', 'separators', 'languages'];
+    expect(modes).toHaveLength(5);
+    expect(modes).toContain('widgets');
+    expect(modes).toContain('themes');
+    expect(modes).toContain('presets');
+    expect(modes).toContain('separators');
+    expect(modes).toContain('languages');
+  });
+
+  it('handles themes mode: opens with "t", switches footer to SETTINGS_FOOTER_ACTIONS, live previews on j/k, restores on escape', async () => {
+    const app = await createTestApp({ theme: 'antigravity-neon' });
+    try {
+      // 1. Initial widgets mode
+      expect(app.getOutput()).toContain('Model Name');
+      expect(app.getOutput()).toContain('[Space]');
+      expect(app.getOutput()).toContain('[Q]');
+      expect(app.getOutput()).not.toContain('Color Themes');
+      expect(app.getOutput()).not.toContain('[Enter]');
+
+      // 2. Open themes mode with 't'
+      app.clearOutput();
+      await app.sendKey('t');
+      expect(app.getOutput()).toContain('Color Themes');
+      // Footer switched to SETTINGS_FOOTER_ACTIONS
+      expect(app.getOutput()).toContain('[↑/↓]');
+      expect(app.getOutput()).toContain('[Enter]');
+      expect(app.getOutput()).toContain('[Esc]');
+      expect(app.getOutput()).not.toContain('[Space]');
+
+      // 3. Navigate down with 'j' - updates config.theme in real-time (live preview)
+      app.clearOutput();
+      await app.sendKey('j');
+      expect(app.getConfig().theme).toBe('catppuccin-mocha');
+      expect(app.getOutput()).toContain('catppuccin-mocha');
+
+      // Navigate down again with 'j'
+      app.clearOutput();
+      await app.sendKey('j');
+      expect(app.getConfig().theme).toBe('tokyo-night');
+      expect(app.getOutput()).toContain('tokyo-night');
+
+      // Navigate up with 'k'
+      app.clearOutput();
+      await app.sendKey('k');
+      expect(app.getConfig().theme).toBe('catppuccin-mocha');
+
+      // 4. Press 'escape' - cancels and restores original theme
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getConfig().theme).toBe('antigravity-neon');
+      expect(app.getOutput()).not.toContain('Color Themes');
+      expect(app.getOutput()).toContain('[Space]');
+      expect(app.getOutput()).toContain('[Q]');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('handles themes mode: commits chosen theme on return and sets statusMessage', async () => {
+    const app = await createTestApp({ theme: 'antigravity-neon' });
+    try {
+      await app.sendKey('t');
+      expect(app.getOutput()).toContain('Color Themes');
+
+      // Navigate to catppuccin-mocha
+      await app.sendKey('j');
+      expect(app.getConfig().theme).toBe('catppuccin-mocha');
+
+      // Commit with return
+      app.clearOutput();
+      await app.sendKey('\r');
+      expect(app.getConfig().theme).toBe('catppuccin-mocha');
+      // Returns to widgets mode
+      expect(app.getOutput()).not.toContain('Color Themes');
+      expect(app.getOutput()).toContain('[Space]');
+      expect(app.getOutput()).toContain('✓ Changed theme to "catppuccin-mocha"');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('ignores other keys (p, x, l, space) in themes mode until escape is pressed', async () => {
+    const app = await createTestApp({ theme: 'antigravity-neon' });
+    try {
+      await app.sendKey('t');
+      expect(app.getOutput()).toContain('Color Themes');
+
+      // In themes mode, pressing other mode keys or space should be ignored
+      app.clearOutput();
+      await app.sendKey('p');
+      expect(app.getOutput()).not.toContain('Statusline Presets');
+
+      app.clearOutput();
+      await app.sendKey('x');
+      expect(app.getOutput()).not.toContain('Badge Separators');
+
+      app.clearOutput();
+      await app.sendKey('l');
+      expect(app.getOutput()).not.toContain('Language / 選擇語系');
+
+      // Space should not toggle widgets
+      await app.sendKey(' ');
+      expect(app.getConfig().widgets[0]!.enabled).toBe(true);
+
+      // Only escape returns to widgets mode
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getOutput()).not.toContain('Color Themes');
+      expect(app.getOutput()).toContain('[Space]');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('handles presets mode: opens with "p", live previews on j/k, restores on escape, commits on return', async () => {
+    const app = await createTestApp({ activePreset: 'default' });
+    try {
+      // 1. Open presets mode
+      app.clearOutput();
+      await app.sendKey('p');
+      expect(app.getOutput()).toContain('Statusline Presets');
+      expect(app.getOutput()).toContain('[↑/↓]');
+      expect(app.getOutput()).toContain('[Enter]');
+      expect(app.getOutput()).toContain('[Esc]');
+      expect(app.getOutput()).not.toContain('[Space]');
+
+      // 2. Navigate down with 'j' to preview 'minimal' preset
+      await app.sendKey('j');
+      expect(app.getConfig().activePreset).toBe('minimal');
+      expect(app.getConfig().theme).toBe('dracula');
+
+      // 3. Press escape - restores original preset & theme
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getConfig().activePreset).toBe('default');
+      expect(app.getConfig().theme).toBe('antigravity-neon');
+      expect(app.getOutput()).not.toContain('Statusline Presets');
+      expect(app.getOutput()).toContain('[Space]');
+
+      // 4. Open presets again, navigate and commit with return
+      await app.sendKey('p');
+      await app.sendKey('j');
+      app.clearOutput();
+      await app.sendKey('\r');
+      expect(app.getConfig().activePreset).toBe('minimal');
+      expect(app.getConfig().theme).toBe('dracula');
+      expect(app.getOutput()).toContain('✓ Applied preset "minimal"');
+      expect(app.getOutput()).toContain('[Space]');
+
+      // 5. Test key isolation in presets mode
+      await app.sendKey('p');
+      app.clearOutput();
+      await app.sendKey('t');
+      expect(app.getOutput()).not.toContain('Color Themes');
+      app.clearOutput();
+      await app.sendKey('x');
+      expect(app.getOutput()).not.toContain('Badge Separators');
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getOutput()).not.toContain('Statusline Presets');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('handles separators mode: opens with "x", live previews on j/k, restores on escape, commits on return', async () => {
+    const app = await createTestApp({ separator: 'slant' });
+    try {
+      // 1. Open separators mode
+      app.clearOutput();
+      await app.sendKey('x');
+      expect(app.getOutput()).toContain('Badge Separators');
+      expect(app.getOutput()).toContain('[↑/↓]');
+      expect(app.getOutput()).toContain('[Enter]');
+      expect(app.getOutput()).toContain('[Esc]');
+
+      // 2. Navigate down with 'j' -> 'round'
+      await app.sendKey('j');
+      expect(app.getConfig().separator).toBe('round');
+
+      // 3. Escape restores 'slant'
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getConfig().separator).toBe('slant');
+      expect(app.getOutput()).not.toContain('Badge Separators');
+
+      // 4. Open, navigate and commit with return
+      await app.sendKey('x');
+      await app.sendKey('j');
+      app.clearOutput();
+      await app.sendKey('\r');
+      expect(app.getConfig().separator).toBe('round');
+      expect(app.getOutput()).toContain('✓ Changed separator to "round"');
+      expect(app.getOutput()).toContain('[Space]');
+
+      // 5. Key isolation
+      await app.sendKey('x');
+      app.clearOutput();
+      await app.sendKey('t');
+      expect(app.getOutput()).not.toContain('Color Themes');
+      await app.sendKey(' ');
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getOutput()).not.toContain('Badge Separators');
+    } finally {
+      app.cleanup();
+    }
+  });
+
+  it('handles languages mode: opens with "l", live previews on j/k, restores on escape, commits on return', async () => {
+    const app = await createTestApp({ language: 'en' });
+    try {
+      // 1. Open languages mode
+      app.clearOutput();
+      await app.sendKey('l');
+      expect(app.getOutput()).toContain('Language / 選擇語系 / 言語の選擇');
+      expect(app.getOutput()).toContain('[↑/↓]');
+      expect(app.getOutput()).toContain('[Enter]');
+      expect(app.getOutput()).toContain('[Esc]');
+
+      // 2. Navigate down with 'j' -> 'zh-tw'
+      await app.sendKey('j');
+      expect(app.getConfig().language).toBe('zh-tw');
+
+      // 3. Escape restores 'en'
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getConfig().language).toBe('en');
+      expect(app.getOutput()).not.toContain('Language / 選擇語系');
+
+      // 4. Open, navigate and commit with return
+      await app.sendKey('l');
+      await app.sendKey('j');
+      app.clearOutput();
+      await app.sendKey('\r');
+      expect(app.getConfig().language).toBe('zh-tw');
+      expect(app.getOutput()).toContain('✓ Changed language to "zh-tw"');
+      expect(app.getOutput()).toContain('[Space]');
+
+      // 5. Key isolation
+      await app.sendKey('l');
+      app.clearOutput();
+      await app.sendKey('p');
+      expect(app.getOutput()).not.toContain('Statusline Presets');
+      app.clearOutput();
+      await app.sendKey('x');
+      expect(app.getOutput()).not.toContain('Badge Separators');
+      app.clearOutput();
+      await app.sendKey('\x1b', 80);
+      expect(app.getOutput()).not.toContain('Language / 選擇語系');
+    } finally {
+      app.cleanup();
+    }
+  });
+});
+
+
 

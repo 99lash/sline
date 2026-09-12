@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Box, useInput, useApp, useStdout } from 'ink';
 import { loadConfig, saveConfig, applyPreset, type SlineConfig } from '@sline/core';
 import { Header, getHeaderLayout } from './components/Header.js';
 import { LivePreview } from './components/LivePreview.js';
 import { WidgetList } from './components/WidgetList.js';
-import { Footer } from './components/Footer.js';
+import { Footer, WIDGET_FOOTER_ACTIONS, SETTINGS_FOOTER_ACTIONS } from './components/Footer.js';
 import { PresetModal } from './components/PresetModal.js';
 import { SeparatorModal } from './components/SeparatorModal.js';
 import { ThemeModal } from './components/ThemeModal.js';
@@ -12,12 +12,15 @@ import { LanguageModal } from './components/LanguageModal.js';
 import { syncAntigravitySettings, registerTrustedHook, deployHookFiles } from '../adapters/index.js';
 import { SEPARATORS, BUILTIN_THEMES, getAvailableLocales, type SeparatorStyle, type SupportedLocale } from '@sline/core';
 
+export type TuiViewMode = 'widgets' | 'themes' | 'presets' | 'separators' | 'languages';
+
 interface AppProps {
   initialConfig?: SlineConfig;
   onExit?: () => void;
+  onConfigChange?: (config: SlineConfig) => void;
 }
 
-export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
+export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange }) => {
   const { exit } = useApp();
   const { stdout, write } = useStdout();
   const [dimensions, setDimensions] = useState(() => ({
@@ -55,19 +58,15 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
   const [config, setConfig] = useState<SlineConfig>(() => initialConfig || loadConfig());
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  const [presetModalOpen, setPresetModalOpen] = useState(false);
-  const [presetIndex, setPresetIndex] = useState(0);
-
-  const [separatorModalOpen, setSeparatorModalOpen] = useState(false);
-  const [separatorIndex, setSeparatorIndex] = useState(0);
-
-  const [themeModalOpen, setThemeModalOpen] = useState(false);
-  const [themeIndex, setThemeIndex] = useState(0);
-
-  const [languageModalOpen, setLanguageModalOpen] = useState(false);
-  const [languageIndex, setLanguageIndex] = useState(0);
+  const [viewMode, setViewMode] = useState<TuiViewMode>('widgets');
+  const [settingIndex, setSettingIndex] = useState(0);
+  const backupConfigRef = useRef<SlineConfig | null>(null);
 
   const [statusMessage, setStatusMessage] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    onConfigChange?.(config);
+  }, [config, onConfigChange]);
 
   const widgets = config.widgets || [];
   const selectedWidget = widgets[selectedIndex];
@@ -77,120 +76,14 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
   const availableLocales = getAvailableLocales();
 
   useInput((input, key) => {
-    // 1. Preset Modal Interaction
-    if (presetModalOpen) {
-      if (key.escape) {
-        setPresetModalOpen(false);
-        return;
-      }
-      if (input === 'k' || key.upArrow) {
-        setPresetIndex(prev => (prev > 0 ? prev - 1 : presetNames.length - 1));
-        return;
-      }
-      if (input === 'j' || key.downArrow) {
-        setPresetIndex(prev => (prev < presetNames.length - 1 ? prev + 1 : 0));
-        return;
-      }
-      if (key.return) {
-        const name = presetNames[presetIndex] || 'default';
-        try {
-          const updated = applyPreset(config, name);
-          setConfig(updated);
-          if (updated.widgets && updated.widgets.length > 0) {
-            setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
-          } else {
-            setSelectedIndex(0);
-          }
-          setStatusMessage(`✓ Applied preset "${name}"`);
-        } catch {
-          setStatusMessage(`⚠️ Failed to apply preset "${name}"`);
-        }
-        setPresetModalOpen(false);
-        return;
-      }
-      return;
-    }
-
-    // 2. Separator Modal Interaction
-    if (separatorModalOpen) {
-      if (key.escape) {
-        setSeparatorModalOpen(false);
-        return;
-      }
-      if (input === 'k' || key.upArrow) {
-        setSeparatorIndex(prev => (prev > 0 ? prev - 1 : separatorStyles.length - 1));
-        return;
-      }
-      if (input === 'j' || key.downArrow) {
-        setSeparatorIndex(prev => (prev < separatorStyles.length - 1 ? prev + 1 : 0));
-        return;
-      }
-      if (key.return) {
-        const chosenStyle = separatorStyles[separatorIndex] || 'pipe';
-        setConfig({ ...config, separator: chosenStyle });
-        setStatusMessage(`✓ Changed separator to "${chosenStyle}"`);
-        setSeparatorModalOpen(false);
-        return;
-      }
-      return;
-    }
-
-    // 3. Theme Modal Interaction
-    if (themeModalOpen) {
-      if (key.escape) {
-        setThemeModalOpen(false);
-        return;
-      }
-      if (input === 'k' || key.upArrow) {
-        setThemeIndex(prev => (prev > 0 ? prev - 1 : themeKeys.length - 1));
-        return;
-      }
-      if (input === 'j' || key.downArrow) {
-        setThemeIndex(prev => (prev < themeKeys.length - 1 ? prev + 1 : 0));
-        return;
-      }
-      if (key.return) {
-        const chosenTheme = themeKeys[themeIndex] || 'antigravity-neon';
-        setConfig({ ...config, theme: chosenTheme });
-        setStatusMessage(`✓ Changed theme to "${chosenTheme}"`);
-        setThemeModalOpen(false);
-        return;
-      }
-      return;
-    }
-
-    // 4. Language Modal Interaction
-    if (languageModalOpen) {
-      if (key.escape) {
-        setLanguageModalOpen(false);
-        return;
-      }
-      if (input === 'k' || key.upArrow) {
-        setLanguageIndex(prev => (prev > 0 ? prev - 1 : availableLocales.length - 1));
-        return;
-      }
-      if (input === 'j' || key.downArrow) {
-        setLanguageIndex(prev => (prev < availableLocales.length - 1 ? prev + 1 : 0));
-        return;
-      }
-      if (key.return) {
-        const chosenLang = availableLocales[languageIndex] || 'en';
-        setConfig({ ...config, language: chosenLang as SupportedLocale });
-        setStatusMessage(`✓ Changed language to "${chosenLang}"`);
-        setLanguageModalOpen(false);
-        return;
-      }
-      return;
-    }
-
-    // Standard Main Dashboard Keybindings
-    if (input === 'q' || input === 'Q' || key.escape || (key.ctrl && input === 'c')) {
+    // Exit on Ctrl+C unconditionally
+    if (key.ctrl && input === 'c') {
       if (onExit) onExit();
       exit();
       return;
     }
 
-    // Redraw screen on Ctrl+L
+    // Redraw screen on Ctrl+L across all view modes
     if (key.ctrl && (input === 'l' || input === 'L')) {
       if (typeof write === 'function') {
         write('\x1b[2J\x1b[3J\x1b[H');
@@ -200,31 +93,162 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
       return;
     }
 
-    if (input === 'p' || input === 'P') {
-      const activeIdx = presetNames.indexOf(config.activePreset || 'default');
-      setPresetIndex(activeIdx >= 0 ? activeIdx : 0);
-      setPresetModalOpen(true);
+    // Modal / Setting Interaction Mode
+    if (viewMode !== 'widgets') {
+      if (key.escape) {
+        if (backupConfigRef.current) {
+          const restored = backupConfigRef.current;
+          setConfig(restored);
+          if (restored.widgets && restored.widgets.length > 0) {
+            setSelectedIndex(prev => Math.min(prev, restored.widgets.length - 1));
+          }
+        }
+        backupConfigRef.current = null;
+        setViewMode('widgets');
+        return;
+      }
+
+      if (key.return) {
+        if (viewMode === 'themes') {
+          const chosen = themeKeys[settingIndex] || 'antigravity-neon';
+          setConfig(prev => ({ ...prev, theme: chosen }));
+          setStatusMessage(`✓ Changed theme to "${chosen}"`);
+        } else if (viewMode === 'presets') {
+          const chosen = presetNames[settingIndex] || 'default';
+          try {
+            const updated = applyPreset(backupConfigRef.current || config, chosen);
+            setConfig(updated);
+            if (updated.widgets && updated.widgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            } else {
+              setSelectedIndex(0);
+            }
+            setStatusMessage(`✓ Applied preset "${chosen}"`);
+          } catch {
+            setStatusMessage(`⚠️ Failed to apply preset "${chosen}"`);
+          }
+        } else if (viewMode === 'separators') {
+          const chosen = separatorStyles[settingIndex] || 'slant';
+          setConfig(prev => ({ ...prev, separator: chosen }));
+          setStatusMessage(`✓ Changed separator to "${chosen}"`);
+        } else if (viewMode === 'languages') {
+          const chosen = availableLocales[settingIndex] || 'en';
+          setConfig(prev => ({ ...prev, language: chosen as SupportedLocale }));
+          setStatusMessage(`✓ Changed language to "${chosen}"`);
+        }
+        backupConfigRef.current = null;
+        setViewMode('widgets');
+        return;
+      }
+
+      // Navigation up
+      if (input === 'k' || key.upArrow) {
+        if (viewMode === 'themes') {
+          const next = settingIndex > 0 ? settingIndex - 1 : themeKeys.length - 1;
+          setSettingIndex(next);
+          const chosen = themeKeys[next] || 'antigravity-neon';
+          setConfig(prev => ({ ...prev, theme: chosen }));
+        } else if (viewMode === 'presets') {
+          const next = settingIndex > 0 ? settingIndex - 1 : presetNames.length - 1;
+          setSettingIndex(next);
+          const chosen = presetNames[next] || 'default';
+          try {
+            const updated = applyPreset(backupConfigRef.current || config, chosen);
+            setConfig(updated);
+            if (updated.widgets && updated.widgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            } else {
+              setSelectedIndex(0);
+            }
+          } catch {}
+        } else if (viewMode === 'separators') {
+          const next = settingIndex > 0 ? settingIndex - 1 : separatorStyles.length - 1;
+          setSettingIndex(next);
+          const chosen = separatorStyles[next] || 'slant';
+          setConfig(prev => ({ ...prev, separator: chosen }));
+        } else if (viewMode === 'languages') {
+          const next = settingIndex > 0 ? settingIndex - 1 : availableLocales.length - 1;
+          setSettingIndex(next);
+          const chosen = availableLocales[next] || 'en';
+          setConfig(prev => ({ ...prev, language: chosen as SupportedLocale }));
+        }
+        return;
+      }
+
+      // Navigation down
+      if (input === 'j' || key.downArrow) {
+        if (viewMode === 'themes') {
+          const next = settingIndex < themeKeys.length - 1 ? settingIndex + 1 : 0;
+          setSettingIndex(next);
+          const chosen = themeKeys[next] || 'antigravity-neon';
+          setConfig(prev => ({ ...prev, theme: chosen }));
+        } else if (viewMode === 'presets') {
+          const next = settingIndex < presetNames.length - 1 ? settingIndex + 1 : 0;
+          setSettingIndex(next);
+          const chosen = presetNames[next] || 'default';
+          try {
+            const updated = applyPreset(backupConfigRef.current || config, chosen);
+            setConfig(updated);
+            if (updated.widgets && updated.widgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            } else {
+              setSelectedIndex(0);
+            }
+          } catch {}
+        } else if (viewMode === 'separators') {
+          const next = settingIndex < separatorStyles.length - 1 ? settingIndex + 1 : 0;
+          setSettingIndex(next);
+          const chosen = separatorStyles[next] || 'slant';
+          setConfig(prev => ({ ...prev, separator: chosen }));
+        } else if (viewMode === 'languages') {
+          const next = settingIndex < availableLocales.length - 1 ? settingIndex + 1 : 0;
+          setSettingIndex(next);
+          const chosen = availableLocales[next] || 'en';
+          setConfig(prev => ({ ...prev, language: chosen as SupportedLocale }));
+        }
+        return;
+      }
+
+      // Any other input: ignore! (user must press Esc first)
       return;
     }
 
-    if (input === 'x' || input === 'X') {
-      const activeIdx = separatorStyles.indexOf(config.separator || 'slant');
-      setSeparatorIndex(activeIdx >= 0 ? activeIdx : 0);
-      setSeparatorModalOpen(true);
+    // Standard Main Dashboard Keybindings (viewMode === 'widgets')
+    if (input === 'q' || input === 'Q' || key.escape) {
+      if (onExit) onExit();
+      exit();
       return;
     }
 
     if (input === 't' || input === 'T') {
+      backupConfigRef.current = JSON.parse(JSON.stringify(config));
       const activeIdx = themeKeys.indexOf(config.theme || 'antigravity-neon');
-      setThemeIndex(activeIdx >= 0 ? activeIdx : 0);
-      setThemeModalOpen(true);
+      setSettingIndex(activeIdx >= 0 ? activeIdx : 0);
+      setViewMode('themes');
+      return;
+    }
+
+    if (input === 'p' || input === 'P') {
+      backupConfigRef.current = JSON.parse(JSON.stringify(config));
+      const activeIdx = presetNames.indexOf(config.activePreset || 'default');
+      setSettingIndex(activeIdx >= 0 ? activeIdx : 0);
+      setViewMode('presets');
+      return;
+    }
+
+    if (input === 'x' || input === 'X') {
+      backupConfigRef.current = JSON.parse(JSON.stringify(config));
+      const activeIdx = separatorStyles.indexOf(config.separator || 'slant');
+      setSettingIndex(activeIdx >= 0 ? activeIdx : 0);
+      setViewMode('separators');
       return;
     }
 
     if (input === 'l' || input === 'L') {
+      backupConfigRef.current = JSON.parse(JSON.stringify(config));
       const activeIdx = availableLocales.indexOf(config.language || 'en');
-      setLanguageIndex(activeIdx >= 0 ? activeIdx : 0);
-      setLanguageModalOpen(true);
+      setSettingIndex(activeIdx >= 0 ? activeIdx : 0);
+      setViewMode('languages');
       return;
     }
 
@@ -309,34 +333,50 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit }) => {
         <LivePreview config={config} columns={columns} />
       </Box>
 
-      {presetModalOpen ? (
-        <Box justifyContent="center" marginTop={1}>
-          <PresetModal config={config} selectedIndex={presetIndex} />
-        </Box>
-      ) : separatorModalOpen ? (
-        <Box justifyContent="center" marginTop={1}>
-          <SeparatorModal config={config} selectedIndex={separatorIndex} />
-        </Box>
-      ) : themeModalOpen ? (
-        <Box justifyContent="center" marginTop={1}>
-          <ThemeModal config={config} selectedIndex={themeIndex} />
-        </Box>
-      ) : languageModalOpen ? (
-        <Box justifyContent="center" marginTop={1}>
-          <LanguageModal config={config} selectedIndex={languageIndex} />
-        </Box>
-      ) : (
-        <Box marginTop={1}>
+      <Box marginTop={1}>
+        {viewMode === 'themes' ? (
+          <ThemeModal
+            config={config}
+            selectedIndex={settingIndex}
+            windowSize={dynamicWindowSize}
+            width="100%"
+          />
+        ) : viewMode === 'presets' ? (
+          <PresetModal
+            config={config}
+            selectedIndex={settingIndex}
+            windowSize={dynamicWindowSize}
+            width="100%"
+          />
+        ) : viewMode === 'separators' ? (
+          <SeparatorModal
+            config={config}
+            selectedIndex={settingIndex}
+            windowSize={dynamicWindowSize}
+            width="100%"
+          />
+        ) : viewMode === 'languages' ? (
+          <LanguageModal
+            config={config}
+            selectedIndex={settingIndex}
+            windowSize={dynamicWindowSize}
+            width="100%"
+          />
+        ) : (
           <WidgetList
             widgets={widgets}
             selectedIndex={selectedIndex}
             width="100%"
             windowSize={dynamicWindowSize}
           />
-        </Box>
-      )}
+        )}
+      </Box>
 
-      <Footer statusMessage={statusMessage} />
+      <Footer
+        statusMessage={statusMessage}
+        actions={viewMode === 'widgets' ? WIDGET_FOOTER_ACTIONS : SETTINGS_FOOTER_ACTIONS}
+      />
     </Box>
   );
 };
+

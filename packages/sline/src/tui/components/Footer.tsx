@@ -6,7 +6,7 @@ export interface FooterAction {
   label: string;
 }
 
-export const FOOTER_ACTIONS: FooterAction[] = [
+export const WIDGET_FOOTER_ACTIONS: FooterAction[] = [
   { key: '[Space]', label: 'Toggle' },
   { key: '[Shift+↑/↓]', label: 'Reorder' },
   { key: '[T]', label: 'Theme' },
@@ -17,11 +17,20 @@ export const FOOTER_ACTIONS: FooterAction[] = [
   { key: '[Q]', label: 'Quit' }
 ];
 
+export const SETTINGS_FOOTER_ACTIONS: FooterAction[] = [
+  { key: '[↑/↓]', label: 'Navigate' },
+  { key: '[Enter]', label: 'Apply' },
+  { key: '[Esc]', label: 'Cancel' }
+];
+
+export const FOOTER_ACTIONS = WIDGET_FOOTER_ACTIONS;
+
 export interface FooterProps {
   statusMessage?: string;
+  actions?: FooterAction[];
 }
 
-export const Footer: React.FC<FooterProps> = ({ statusMessage }) => {
+export const Footer: React.FC<FooterProps> = ({ statusMessage, actions = WIDGET_FOOTER_ACTIONS }) => {
   return (
     <Box flexDirection="column">
       <Box
@@ -42,7 +51,7 @@ export const Footer: React.FC<FooterProps> = ({ statusMessage }) => {
         </Box>
       )}
       <Box flexWrap="wrap" width="100%">
-        {FOOTER_ACTIONS.map(action => (
+        {actions.map(action => (
           <Box key={action.key} marginRight={1}>
             <Text>
               <Text bold color="white">{action.key}</Text>
