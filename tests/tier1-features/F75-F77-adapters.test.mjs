@@ -97,8 +97,8 @@ describe("F75–F77: Exhaustive Terminal Adapters Suite (5 tests per feature)", 
     });
   });
 
-  describe("F77: Claude Code Adapter (5 tests)", () => {
-    function formatClaudeConfig(config) {
+  describe("F77: External Terminal Statusline Adapter Schema (5 tests)", () => {
+    function formatExternalConfig(config) {
       return {
         statusline: {
           items: config.widgets.filter(w => w.enabled).map(w => w.id),
@@ -112,26 +112,26 @@ describe("F75–F77: Exhaustive Terminal Adapters Suite (5 tests per feature)", 
       separator: "slant",
       widgets: [{ id: "model-name", enabled: true }, { id: "git-branch", enabled: false }]
     };
-    it("1. should format active statusline settings for Claude Code", () => {
-      const claudeCfg = formatClaudeConfig(cfg);
-      expect(claudeCfg.statusline).toBeDefined();
+    it("1. should format active statusline settings for external terminals", () => {
+      const extCfg = formatExternalConfig(cfg);
+      expect(extCfg.statusline).toBeDefined();
     });
-    it("2. should include only enabled widgets in Claude statusline items", () => {
-      const claudeCfg = formatClaudeConfig(cfg);
-      expect(claudeCfg.statusline.items).toContain("model-name");
-      expect(claudeCfg.statusline.items).not.toContain("git-branch");
+    it("2. should include only enabled widgets in external statusline items", () => {
+      const extCfg = formatExternalConfig(cfg);
+      expect(extCfg.statusline.items).toContain("model-name");
+      expect(extCfg.statusline.items).not.toContain("git-branch");
     });
-    it("3. should map active theme to Claude configuration", () => {
-      const claudeCfg = formatClaudeConfig(cfg);
-      expect(claudeCfg.statusline.theme).toBe("catppuccin-mocha");
+    it("3. should map active theme to external configuration", () => {
+      const extCfg = formatExternalConfig(cfg);
+      expect(extCfg.statusline.theme).toBe("catppuccin-mocha");
     });
-    it("4. should map separator style to Claude configuration", () => {
-      const claudeCfg = formatClaudeConfig(cfg);
-      expect(claudeCfg.statusline.separator).toBe("slant");
+    it("4. should map separator style to external configuration", () => {
+      const extCfg = formatExternalConfig(cfg);
+      expect(extCfg.statusline.separator).toBe("slant");
     });
     it("5. should handle missing or empty widget list cleanly", () => {
       const emptyCfg = { theme: "minimal", separator: "pipe", widgets: [] };
-      const res = formatClaudeConfig(emptyCfg);
+      const res = formatExternalConfig(emptyCfg);
       expect(res.statusline.items.length).toBe(0);
     });
   });

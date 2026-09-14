@@ -6,8 +6,6 @@ import {
   syncAntigravitySettings,
   registerTrustedHook,
   verifyTrustedHook,
-  formatClaudeConfig,
-  syncClaudeSettings,
   deployHookFiles
 } from '../../src/adapters/index.js';
 import { DEFAULT_CONFIG } from '@sline/core';
@@ -96,28 +94,6 @@ describe('Adapters Unit Tests', () => {
     });
   });
 
-  describe('Claude Code Adapter', () => {
-    it('formats active statusline configuration for Claude Code', () => {
-      const claudeCfg = formatClaudeConfig(DEFAULT_CONFIG);
-      expect(claudeCfg.statusline).toBeDefined();
-      expect(Array.isArray(claudeCfg.statusline.items)).toBe(true);
-      expect(claudeCfg.statusline.theme).toBe(DEFAULT_CONFIG.theme);
-      expect(claudeCfg.statusline.separator).toBe(DEFAULT_CONFIG.separator);
-    });
-
-    it('writes Claude settings to disk correctly', () => {
-      const targetPath = path.join(tmpDir, '.claude', 'settings.json');
-      const res = syncClaudeSettings({
-        config: DEFAULT_CONFIG,
-        targetPath,
-        homeDir: tmpDir
-      });
-
-      expect(fs.existsSync(res.targetPath)).toBe(true);
-      const data = JSON.parse(fs.readFileSync(res.targetPath, 'utf8'));
-      expect(data.statusline.items).toBeDefined();
-    });
-  });
 
   describe('Standalone Hook Deployment', () => {
     it('creates target hooks directory and copies hook files', () => {
