@@ -5,7 +5,7 @@ export const BUILTIN_PRESETS: Record<string, PresetDefinition> = {
     name: 'Default',
     description: 'Balanced statusline with model, quota, context, git, and memory',
     theme: 'antigravity-neon',
-    separator: 'slant',
+    separator: 'pipe',
     language: 'en',
     wrapping: { mode: 'smart-wrap', fallbackWidth: 80 },
     widgets: [
@@ -34,7 +34,7 @@ export const BUILTIN_PRESETS: Record<string, PresetDefinition> = {
     name: 'Power User',
     description: 'Comprehensive monitoring with subagents, tasks, tokens, and agent state',
     theme: 'antigravity-neon',
-    separator: 'slant',
+    separator: 'pipe',
     language: 'en',
     wrapping: { mode: 'smart-wrap', fallbackWidth: 80 },
     widgets: [

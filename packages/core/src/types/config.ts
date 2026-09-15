@@ -1,6 +1,6 @@
 export type LanguageCode = 'en' | 'zh-tw' | 'ja' | 'tl' | 'es';
 
-export type SeparatorType = 'slant' | 'round' | 'bullet' | 'pipe' | 'arrow' | 'ascii' | 'none';
+export type SeparatorType = 'pipe' | 'bullet' | 'slash' | 'dot' | 'none';
 
 export type WrapMode = 'smart-wrap' | 'truncate' | 'none';
 

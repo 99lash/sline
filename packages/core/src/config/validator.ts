@@ -11,12 +11,10 @@ import { BUILTIN_PRESETS } from './presets.js';
 import { normalizeLocaleCode } from '../i18n/loader.js';
 
 const VALID_SEPARATORS: Set<SeparatorType> = new Set([
-  'slant',
-  'round',
-  'bullet',
   'pipe',
-  'arrow',
-  'ascii',
+  'bullet',
+  'slash',
+  'dot',
   'none'
 ]);
 

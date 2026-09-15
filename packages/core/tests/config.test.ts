@@ -54,7 +54,7 @@ describe('configuration subsystem', () => {
     expect(sanitized.version).toBe(1);
     expect(sanitized.language).toBe('en');
     expect(sanitized.theme).toBe('antigravity-neon');
-    expect(sanitized.separator).toBe('slant');
+    expect(sanitized.separator).toBe('pipe');
     expect(sanitized.wrapping.mode).toBe('smart-wrap');
     expect(sanitized.wrapping.fallbackWidth).toBe(80);
     expect(sanitized.widgets.length).toBeGreaterThan(0);
@@ -86,7 +86,7 @@ describe('configuration subsystem', () => {
       ...DEFAULT_CONFIG,
       theme: 'catppuccin-mocha',
       language: 'zh-tw' as const,
-      separator: 'round' as const
+      separator: 'dot' as const
     };
 
     saveConfig(customConfig, testConfigPath);
@@ -94,7 +94,7 @@ describe('configuration subsystem', () => {
 
     expect(loaded.theme).toBe('catppuccin-mocha');
     expect(loaded.language).toBe('zh-tw');
-    expect(loaded.separator).toBe('round');
+    expect(loaded.separator).toBe('dot');
   });
 
   it('applies preset updates cleanly', () => {

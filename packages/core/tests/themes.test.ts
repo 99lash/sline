@@ -120,14 +120,14 @@ describe('themes and grading engine', () => {
   });
 
   it('retrieves separator glyphs and definitions', () => {
-    expect(getSeparator('slant').symbol).toBe('\uE0B0');
-    expect(getSeparator('round').symbol).toBe('\uE0B4');
-    expect(getSeparator('bullet').symbol).toBe('\u2022');
     expect(getSeparator('pipe').symbol).toBe('\u2502');
-    expect(getSeparator('arrow').symbol).toBe('\u25B6');
-    expect(getSeparator('ascii').symbol).toBe('--');
+    expect(getSeparator('bullet').symbol).toBe('\u2022');
+    expect(getSeparator('slash').symbol).toBe('/');
+    expect(getSeparator('dot').symbol).toBe('\u00B7');
+    expect(getSeparator('none').symbol).toBe(' ');
     expect(getSeparator('unknown').symbol).toBe('\u2502');
 
-    expect(getSeparatorGlyph('slant')).toBe('\uE0B0');
+    expect(getSeparatorGlyph('pipe')).toBe('\u2502');
+    expect(getSeparatorGlyph('slant')).toBe('\u2502');
   });
 });

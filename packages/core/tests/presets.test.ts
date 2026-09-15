@@ -12,7 +12,7 @@ describe('presets definitions', () => {
   it('default preset has balanced widgets and neon theme', () => {
     const p = BUILTIN_PRESETS.default;
     expect(p.theme).toBe('antigravity-neon');
-    expect(p.separator).toBe('slant');
+    expect(p.separator).toBe('pipe');
     const ids = p.widgets.map(w => (typeof w === 'string' ? w : w.id));
     expect(ids).toContain('model-name');
     expect(ids).toContain('quota');

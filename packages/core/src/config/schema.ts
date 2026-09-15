@@ -33,7 +33,7 @@ export const SLINE_CONFIG_SCHEMA = {
     },
     separator: {
       type: 'string',
-      enum: ['slant', 'round', 'bullet', 'pipe', 'arrow', 'ascii', 'none'],
+      enum: ['pipe', 'bullet', 'slash', 'dot', 'none'],
       description: 'Separator style between badges'
     },
     wrapping: {
@@ -124,7 +124,7 @@ export const SLINE_CONFIG_SCHEMA = {
           theme: { type: 'string' },
           separator: {
             type: 'string',
-            enum: ['slant', 'round', 'bullet', 'pipe', 'arrow', 'ascii', 'none']
+            enum: ['pipe', 'bullet', 'slash', 'dot', 'none']
           },
           language: {
             type: 'string',

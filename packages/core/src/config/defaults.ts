@@ -16,7 +16,7 @@ export const DEFAULT_CONFIG: SlineConfig = {
   activePreset: 'default',
   language: 'en',
   theme: 'antigravity-neon',
-  separator: 'slant',
+  separator: 'pipe',
   wrapping: { ...DEFAULT_WRAPPING },
   widgets: [
     { id: 'model-name', enabled: true },
