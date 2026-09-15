@@ -3,7 +3,7 @@ import { Box, useInput, useApp, useStdout } from 'ink';
 import { loadConfig, saveConfig, applyPreset, type SlineConfig } from '@sline/core';
 import { Header, getHeaderLayout } from './components/Header.js';
 import { LivePreview } from './components/LivePreview.js';
-import { WidgetList } from './components/WidgetList.js';
+import { WidgetList, orderWidgetsEnabledFirst } from './components/WidgetList.js';
 import { Footer, WIDGET_FOOTER_ACTIONS, SETTINGS_FOOTER_ACTIONS } from './components/Footer.js';
 import { PresetModal } from './components/PresetModal.js';
 import { SeparatorModal } from './components/SeparatorModal.js';
@@ -55,7 +55,13 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
   const columns = dimensions.columns;
   const rows = dimensions.rows;
-  const [config, setConfig] = useState<SlineConfig>(() => initialConfig || loadConfig());
+  const [config, setConfig] = useState<SlineConfig>(() => {
+    const loaded = initialConfig || loadConfig();
+    return {
+      ...loaded,
+      widgets: orderWidgetsEnabledFirst(loaded.widgets || []),
+    };
+  });
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const [viewMode, setViewMode] = useState<TuiViewMode>('widgets');
@@ -117,9 +123,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
           const chosen = presetNames[settingIndex] || 'default';
           try {
             const updated = applyPreset(backupConfigRef.current || config, chosen);
-            setConfig(updated);
-            if (updated.widgets && updated.widgets.length > 0) {
-              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
+            setConfig({ ...updated, widgets: orderedWidgets });
+            if (orderedWidgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, orderedWidgets.length - 1));
             } else {
               setSelectedIndex(0);
             }
@@ -128,7 +135,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
             setStatusMessage(`⚠️ Failed to apply preset "${chosen}"`);
           }
         } else if (viewMode === 'separators') {
-          const chosen = separatorStyles[settingIndex] || 'slant';
+          const chosen = separatorStyles[settingIndex] || 'pipe';
           setConfig(prev => ({ ...prev, separator: chosen }));
           setStatusMessage(`✓ Changed separator to "${chosen}"`);
         } else if (viewMode === 'languages') {
@@ -154,9 +161,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
           const chosen = presetNames[next] || 'default';
           try {
             const updated = applyPreset(backupConfigRef.current || config, chosen);
-            setConfig(updated);
-            if (updated.widgets && updated.widgets.length > 0) {
-              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
+            setConfig({ ...updated, widgets: orderedWidgets });
+            if (orderedWidgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, orderedWidgets.length - 1));
             } else {
               setSelectedIndex(0);
             }
@@ -164,7 +172,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
         } else if (viewMode === 'separators') {
           const next = settingIndex > 0 ? settingIndex - 1 : separatorStyles.length - 1;
           setSettingIndex(next);
-          const chosen = separatorStyles[next] || 'slant';
+          const chosen = separatorStyles[next] || 'pipe';
           setConfig(prev => ({ ...prev, separator: chosen }));
         } else if (viewMode === 'languages') {
           const next = settingIndex > 0 ? settingIndex - 1 : availableLocales.length - 1;
@@ -188,9 +196,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
           const chosen = presetNames[next] || 'default';
           try {
             const updated = applyPreset(backupConfigRef.current || config, chosen);
-            setConfig(updated);
-            if (updated.widgets && updated.widgets.length > 0) {
-              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
+            setConfig({ ...updated, widgets: orderedWidgets });
+            if (orderedWidgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, orderedWidgets.length - 1));
             } else {
               setSelectedIndex(0);
             }
@@ -198,7 +207,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
         } else if (viewMode === 'separators') {
           const next = settingIndex < separatorStyles.length - 1 ? settingIndex + 1 : 0;
           setSettingIndex(next);
-          const chosen = separatorStyles[next] || 'slant';
+          const chosen = separatorStyles[next] || 'pipe';
           setConfig(prev => ({ ...prev, separator: chosen }));
         } else if (viewMode === 'languages') {
           const next = settingIndex < availableLocales.length - 1 ? settingIndex + 1 : 0;
@@ -238,7 +247,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
     if (input === 'x' || input === 'X') {
       backupConfigRef.current = JSON.parse(JSON.stringify(config));
-      const activeIdx = separatorStyles.indexOf(config.separator || 'slant');
+      const activeIdx = separatorStyles.indexOf(config.separator || 'pipe');
       setSettingIndex(activeIdx >= 0 ? activeIdx : 0);
       setViewMode('separators');
       return;
@@ -265,9 +274,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
       return;
     }
 
+    const activeCount = widgets.filter(w => w.enabled).length;
+
     if ((key.shift && (key.upArrow || input === 'K')) || input === 'K') {
-      // Reorder widget UP
-      if (selectedIndex > 0) {
+      // Reorder widget UP within active set
+      if (selectedIndex > 0 && selectedIndex < activeCount) {
         const nextWidgets = [...widgets];
         const temp = nextWidgets[selectedIndex]!;
         nextWidgets[selectedIndex] = nextWidgets[selectedIndex - 1]!;
@@ -280,8 +291,8 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
     }
 
     if ((key.shift && (key.downArrow || input === 'J')) || input === 'J') {
-      // Reorder widget DOWN
-      if (selectedIndex < widgets.length - 1) {
+      // Reorder widget DOWN within active set
+      if (selectedIndex >= 0 && selectedIndex < activeCount - 1) {
         const nextWidgets = [...widgets];
         const temp = nextWidgets[selectedIndex]!;
         nextWidgets[selectedIndex] = nextWidgets[selectedIndex + 1]!;
@@ -306,11 +317,26 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
     if (input === ' ') {
       // Toggle widget enabled
       if (selectedWidget) {
+        const wasEnabled = Boolean(selectedWidget.enabled);
+        const targetId = selectedWidget.id;
+
         const nextWidgets = widgets.map((w, idx) =>
           idx === selectedIndex ? { ...w, enabled: !w.enabled } : w
         );
-        setConfig({ ...config, widgets: nextWidgets });
-        setStatusMessage(`Toggled "${selectedWidget.id}" ${!selectedWidget.enabled ? 'ON' : 'OFF'}`);
+        const reordered = orderWidgetsEnabledFirst(nextWidgets);
+        setConfig({ ...config, widgets: reordered });
+
+        const newActiveCount = reordered.filter(w => w.enabled).length;
+
+        if (!wasEnabled) {
+          // Inactive widget enabled -> moves to bottom of active section, adjust selectedIndex to follow newly enabled widget
+          const newIdx = reordered.findIndex(w => w.id === targetId);
+          setSelectedIndex(newIdx >= 0 ? newIdx : Math.max(0, newActiveCount - 1));
+        } else {
+          // Active widget disabled -> moves into inactive section, adjust selectedIndex
+          setSelectedIndex(prev => Math.min(prev, reordered.length - 1));
+        }
+        setStatusMessage(`Toggled "${targetId}" ${!wasEnabled ? 'ON' : 'OFF'}`);
       }
       return;
     }

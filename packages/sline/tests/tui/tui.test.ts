@@ -355,7 +355,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const config = {
       theme: 'antigravity-neon',
       language: 'en' as const,
-      separator: 'slant' as const,
+      separator: 'pipe' as const,
       activePreset: 'minimal',
       presets: {
         default: { theme: 'default', widgets: [] },
@@ -1093,7 +1093,7 @@ describe('ViewMode State Machine & Interactive Live Preview Integration Tests', 
   });
 
   it('handles separators mode: opens with "x", live previews on j/k, restores on escape, commits on return', async () => {
-    const app = await createTestApp({ separator: 'slant' });
+    const app = await createTestApp({ separator: 'pipe' });
     try {
       // 1. Open separators mode
       app.clearOutput();
@@ -1103,14 +1103,14 @@ describe('ViewMode State Machine & Interactive Live Preview Integration Tests', 
       expect(app.getOutput()).toContain('[Enter]');
       expect(app.getOutput()).toContain('[Esc]');
 
-      // 2. Navigate down with 'j' -> 'round'
+      // 2. Navigate down with 'j' -> 'bullet'
       await app.sendKey('j');
-      expect(app.getConfig().separator).toBe('round');
+      expect(app.getConfig().separator).toBe('bullet');
 
-      // 3. Escape restores 'slant'
+      // 3. Escape restores 'pipe'
       app.clearOutput();
       await app.sendKey('\x1b', 80);
-      expect(app.getConfig().separator).toBe('slant');
+      expect(app.getConfig().separator).toBe('pipe');
       expect(app.getOutput()).not.toContain('Badge Separators');
 
       // 4. Open, navigate and commit with return
@@ -1118,8 +1118,8 @@ describe('ViewMode State Machine & Interactive Live Preview Integration Tests', 
       await app.sendKey('j');
       app.clearOutput();
       await app.sendKey('\r');
-      expect(app.getConfig().separator).toBe('round');
-      expect(app.getOutput()).toContain('✓ Changed separator to "round"');
+      expect(app.getConfig().separator).toBe('bullet');
+      expect(app.getOutput()).toContain('✓ Changed separator to "bullet"');
       expect(app.getOutput()).toContain('[Space]');
 
       // 5. Key isolation
