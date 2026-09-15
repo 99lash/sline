@@ -347,6 +347,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
   const overhead = headerHeight + 10;
   const dynamicWindowSize = Math.min(8, Math.max(3, rows - overhead));
 
+  const savedActiveTheme = backupConfigRef.current?.theme || config.theme;
+  const savedActivePreset = backupConfigRef.current?.activePreset || config.activePreset;
+  const savedActiveSep = backupConfigRef.current?.separator || config.separator;
+  const savedActiveLang = backupConfigRef.current?.language || config.language;
+
   return (
     <Box flexDirection="column" padding={1} width="100%">
       <Header
@@ -362,28 +367,28 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
       <Box marginTop={1}>
         {viewMode === 'themes' ? (
           <ThemeModal
-            config={config}
+            config={{ ...config, theme: savedActiveTheme }}
             selectedIndex={settingIndex}
             windowSize={dynamicWindowSize}
             width="100%"
           />
         ) : viewMode === 'presets' ? (
           <PresetModal
-            config={config}
+            config={{ ...config, activePreset: savedActivePreset }}
             selectedIndex={settingIndex}
             windowSize={dynamicWindowSize}
             width="100%"
           />
         ) : viewMode === 'separators' ? (
           <SeparatorModal
-            config={config}
+            config={{ ...config, separator: savedActiveSep }}
             selectedIndex={settingIndex}
             windowSize={dynamicWindowSize}
             width="100%"
           />
         ) : viewMode === 'languages' ? (
           <LanguageModal
-            config={config}
+            config={{ ...config, language: savedActiveLang }}
             selectedIndex={settingIndex}
             windowSize={dynamicWindowSize}
             width="100%"

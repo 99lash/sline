@@ -17,11 +17,10 @@ export const SeparatorModal: React.FC<SeparatorModalProps> = ({
 }) => {
   const styles = Object.keys(SEPARATORS) as SeparatorStyle[];
   const items = styles.map(style => {
-    const s = SEPARATORS[style];
     return {
       id: style,
       title: style.padEnd(12),
-      subtitle: `Preview: Model${s.left}Quota${s.left}Git`,
+      subtitle: undefined,
       active: config.separator === style
     };
   });
