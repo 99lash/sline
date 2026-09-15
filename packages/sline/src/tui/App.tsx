@@ -4,15 +4,16 @@ import { loadConfig, saveConfig, applyPreset, type SlineConfig } from '@sline/co
 import { Header, getHeaderLayout } from './components/Header.js';
 import { LivePreview } from './components/LivePreview.js';
 import { WidgetList, orderWidgetsEnabledFirst } from './components/WidgetList.js';
-import { Footer, WIDGET_FOOTER_ACTIONS, SETTINGS_FOOTER_ACTIONS } from './components/Footer.js';
+import { Footer, WIDGET_FOOTER_ACTIONS, SETTINGS_FOOTER_ACTIONS, PRESET_FOOTER_ACTIONS, WIZARD_FOOTER_ACTIONS } from './components/Footer.js';
 import { PresetModal } from './components/PresetModal.js';
+import { PresetWizard, isBuiltinPreset, deletePreset } from './components/PresetWizard.js';
 import { SeparatorModal } from './components/SeparatorModal.js';
 import { ThemeModal } from './components/ThemeModal.js';
 import { LanguageModal } from './components/LanguageModal.js';
 import { syncAntigravitySettings, registerTrustedHook, deployHookFiles } from '../adapters/index.js';
-import { SEPARATORS, BUILTIN_THEMES, getAvailableLocales, type SeparatorStyle, type SupportedLocale } from '@sline/core';
+import { SEPARATORS, BUILTIN_THEMES, BUILTIN_PRESETS, getAvailableLocales, type SeparatorStyle, type SupportedLocale, type PresetDefinition } from '@sline/core';
 
-export type TuiViewMode = 'widgets' | 'themes' | 'presets' | 'separators' | 'languages';
+export type TuiViewMode = 'widgets' | 'themes' | 'presets' | 'separators' | 'languages' | 'preset-wizard';
 
 interface AppProps {
   initialConfig?: SlineConfig;
@@ -68,6 +69,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
   const [settingIndex, setSettingIndex] = useState(0);
   const backupConfigRef = useRef<SlineConfig | null>(null);
 
+  const [wizardPresetName, setWizardPresetName] = useState('');
+  const [wizardPreset, setWizardPreset] = useState<Partial<PresetDefinition> | undefined>(undefined);
+  const [wizardIsEditing, setWizardIsEditing] = useState(false);
+
   const [statusMessage, setStatusMessage] = useState<string | undefined>(undefined);
 
   useEffect(() => {
@@ -76,7 +81,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
   const widgets = config.widgets || [];
   const selectedWidget = widgets[selectedIndex];
-  const presetNames = Array.from(new Set(['default', ...Object.keys(config.presets || {})]));
+  const presetNames = Array.from(new Set([
+    ...Object.keys(BUILTIN_PRESETS),
+    ...Object.keys(config.presets || {})
+  ]));
   const separatorStyles = Object.keys(SEPARATORS) as SeparatorStyle[];
   const themeKeys = Object.keys(BUILTIN_THEMES);
   const availableLocales = getAvailableLocales();
@@ -99,8 +107,69 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
       return;
     }
 
+    if (viewMode === 'preset-wizard') {
+      return;
+    }
+
     // Modal / Setting Interaction Mode
     if (viewMode !== 'widgets') {
+      if (viewMode === 'presets') {
+        if (input === 'n' || input === 'N') {
+          setWizardPresetName('');
+          setWizardPreset({
+            language: config.language,
+            widgets: config.widgets,
+            style: { labels: 'compact', meter: 'bar' },
+            separator: config.separator,
+            theme: config.theme
+          });
+          setWizardIsEditing(false);
+          setViewMode('preset-wizard');
+          return;
+        }
+
+        if (input === 'e' || input === 'E') {
+          const selectedPresetName = presetNames[settingIndex] || 'default';
+          const existing = config.presets?.[selectedPresetName] || (BUILTIN_PRESETS as any)?.[selectedPresetName];
+          setWizardPresetName(selectedPresetName);
+          setWizardPreset(existing ? JSON.parse(JSON.stringify(existing)) : undefined);
+          setWizardIsEditing(true);
+          setViewMode('preset-wizard');
+          return;
+        }
+
+        if (input === 'd' || input === 'D' || key.delete) {
+          const selectedPresetName = presetNames[settingIndex] || 'default';
+          if (isBuiltinPreset(selectedPresetName)) {
+            setStatusMessage(`⚠️ Cannot delete built-in preset "${selectedPresetName}"`);
+            return;
+          }
+          // Use backup config (saved state before live preview) for deletion
+          // so we correctly detect if the deleted preset was the *saved* active preset
+          const sourceConfig = backupConfigRef.current || config;
+          const res = deletePreset(sourceConfig, selectedPresetName);
+          if (res.success) {
+            setConfig(res.config);
+            try {
+              saveConfig(res.config);
+            } catch (err: any) {
+              setStatusMessage(`⚠️ Failed to save configuration: ${err.message}`);
+              return;
+            }
+            backupConfigRef.current = res.config;
+            const newPresetNames = Array.from(new Set([
+              ...Object.keys(BUILTIN_PRESETS),
+              ...Object.keys(res.config.presets || {})
+            ]));
+            setSettingIndex(prev => Math.min(prev, Math.max(0, newPresetNames.length - 1)));
+            setStatusMessage(`✓ Deleted preset "${selectedPresetName}"`);
+          } else {
+            setStatusMessage(`⚠️ ${res.error || 'Failed to delete preset'}`);
+          }
+          return;
+        }
+      }
+
       if (key.escape) {
         if (backupConfigRef.current) {
           const restored = backupConfigRef.current;
@@ -365,7 +434,43 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
       </Box>
 
       <Box marginTop={1}>
-        {viewMode === 'themes' ? (
+        {viewMode === 'preset-wizard' ? (
+          <PresetWizard
+            initialPresetName={wizardPresetName}
+            initialPreset={wizardPreset}
+            isEditing={wizardIsEditing}
+            columns={columns}
+            onSave={(name, presetDef) => {
+              try {
+                const nextPresets = {
+                  ...config.presets,
+                  [name]: presetDef
+                };
+                let nextConfig: SlineConfig = {
+                  ...config,
+                  presets: nextPresets
+                };
+                nextConfig = applyPreset(nextConfig, name);
+                const orderedWidgets = orderWidgetsEnabledFirst(nextConfig.widgets || []);
+                nextConfig = { ...nextConfig, widgets: orderedWidgets };
+                setConfig(nextConfig);
+                saveConfig(nextConfig);
+                deployHookFiles();
+                syncAntigravitySettings({ config: nextConfig });
+                registerTrustedHook();
+                backupConfigRef.current = null;
+                setViewMode('widgets');
+                setStatusMessage(`✓ Preset "${name}" saved and applied!`);
+              } catch (err: any) {
+                setStatusMessage(`⚠️ Error saving preset: ${err.message}`);
+                setViewMode('widgets');
+              }
+            }}
+            onCancel={() => {
+              setViewMode('presets');
+            }}
+          />
+        ) : viewMode === 'themes' ? (
           <ThemeModal
             config={{ ...config, theme: savedActiveTheme }}
             selectedIndex={settingIndex}
@@ -405,7 +510,15 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
       <Footer
         statusMessage={statusMessage}
-        actions={viewMode === 'widgets' ? WIDGET_FOOTER_ACTIONS : SETTINGS_FOOTER_ACTIONS}
+        actions={
+          viewMode === 'widgets'
+            ? WIDGET_FOOTER_ACTIONS
+            : viewMode === 'presets'
+            ? PRESET_FOOTER_ACTIONS
+            : viewMode === 'preset-wizard'
+            ? WIZARD_FOOTER_ACTIONS
+            : SETTINGS_FOOTER_ACTIONS
+        }
       />
     </Box>
   );
