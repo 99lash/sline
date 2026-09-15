@@ -42,6 +42,12 @@ export type StandardWidgetId =
 
 export type WidgetId = StandardWidgetId | (string & {});
 
+export interface StyleConfig {
+  labels?: 'compact' | 'verbose' | 'none';
+  meter?: 'bar' | 'dots' | 'text';
+  meterWidth?: number;
+}
+
 export interface BaseWidgetConfig {
   id: WidgetId;
   enabled: boolean;
@@ -49,6 +55,8 @@ export interface BaseWidgetConfig {
   icon?: string;
   color?: string;
   bgColor?: string;
+  style?: StyleConfig;
+  separatorAfter?: string;
   [key: string]: unknown;
 }
 
@@ -79,6 +87,7 @@ export interface PresetDefinition {
   separator?: SeparatorType;
   language?: LanguageCode;
   wrapping?: Partial<WrappingConfig>;
+  style?: StyleConfig;
   widgets: (string | WidgetConfig)[];
 }
 

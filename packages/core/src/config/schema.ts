@@ -108,6 +108,17 @@ export const SLINE_CONFIG_SCHEMA = {
           compact: {
             type: 'boolean',
             description: 'Compact display mode'
+          },
+          style: {
+            type: 'object',
+            properties: {
+              labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
+              meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
+              meterWidth: { type: 'integer', minimum: 1 }
+            }
+          },
+          separatorAfter: {
+            type: 'string'
           }
         }
       }
@@ -136,6 +147,14 @@ export const SLINE_CONFIG_SCHEMA = {
               mode: { type: 'string', enum: ['smart-wrap', 'truncate', 'none'] },
               fallbackWidth: { type: 'integer', minimum: 20 },
               maxLines: { type: 'integer', minimum: 1 }
+            }
+          },
+          style: {
+            type: 'object',
+            properties: {
+              labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
+              meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
+              meterWidth: { type: 'integer', minimum: 1 }
             }
           },
           widgets: {

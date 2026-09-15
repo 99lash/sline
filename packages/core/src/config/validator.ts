@@ -118,6 +118,7 @@ export function normalizePresetDefinition(preset: unknown): PresetDefinition | n
     separator,
     language,
     wrapping,
+    style: p.style && typeof p.style === 'object' ? (p.style as PresetDefinition['style']) : undefined,
     widgets: normalizedWidgets
   };
 }

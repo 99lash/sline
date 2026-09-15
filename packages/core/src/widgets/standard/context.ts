@@ -1,6 +1,7 @@
 import type { WidgetDefinition, WidgetContext, WidgetRenderResult } from '../../types/widget.js';
 import { ANSI_BOLD, ANSI_RESET, getPercentageColor, getPercentageColorHex } from '../../themes/grading.js';
 import { hexToAnsiFg } from '../../formatters/ansi.js';
+import { formatMeter, resolveWidgetStyle } from '../../formatters/meters.js';
 
 export function formatTokens(num?: number): string {
   if (!num || isNaN(num)) return '0';
@@ -29,15 +30,29 @@ export const contextUsedWidget: WidgetDefinition = {
   category: 'context',
   defaultEnabled: true,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const { usedPct, remainingPct } = extractContextInfo(context);
-    const label = context.t('widgets.context-used', 'Context Used:');
-    const value = `${usedPct.toFixed(1)}%`;
+    const value = formatMeter(usedPct, {
+      style: style.meter,
+      width: style.meterWidth,
+      precision: 1,
+    });
+
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'ctx';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.context-used', 'Context Used:');
+    }
+
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getPercentageColor(remainingPct, context.theme);
     const colorHex = getPercentageColorHex(remainingPct, context.theme.palette);
 
-    const rawText = `${label} ${value}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
+      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
 
     return {
       id: 'context-used',
@@ -58,8 +73,16 @@ export const tokenCountWidget: WidgetDefinition = {
   category: 'context',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const { totalInput, contextSize, remainingPct } = extractContextInfo(context);
-    const label = context.t('widgets.token-count', 'Tokens:');
+
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'tokens';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.token-count', 'Tokens:');
+    }
+
     const inputFmt = formatTokens(totalInput);
     const sizeFmt = formatTokens(contextSize);
     const value = `${inputFmt} / ${sizeFmt}`;
@@ -67,8 +90,10 @@ export const tokenCountWidget: WidgetDefinition = {
     const color = getPercentageColor(remainingPct, context.theme);
     const colorHex = getPercentageColorHex(remainingPct, context.theme.palette);
 
-    const rawText = `${label} ${value}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${inputFmt}${ANSI_RESET} / ${sizeFmt}`;
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${color}${inputFmt}${ANSI_RESET} / ${sizeFmt}`
+      : `${color}${inputFmt}${ANSI_RESET} / ${sizeFmt}`;
 
     return {
       id: 'token-count',
@@ -81,3 +106,4 @@ export const tokenCountWidget: WidgetDefinition = {
     };
   },
 };
+
