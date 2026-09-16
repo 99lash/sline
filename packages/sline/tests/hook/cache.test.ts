@@ -44,6 +44,17 @@ describe('Hook Runtime: cache management', () => {
       }
     });
 
+    it('respects SLINE_CACHE_PATH env variable alias', () => {
+      const orig = process.env.SLINE_CACHE_PATH;
+      try {
+        process.env.SLINE_CACHE_PATH = path.join(tempDir, 'alias_quota.json');
+        expect(getQuotaCachePath()).toBe(path.resolve(process.env.SLINE_CACHE_PATH));
+      } finally {
+        if (orig !== undefined) process.env.SLINE_CACHE_PATH = orig;
+        else delete process.env.SLINE_CACHE_PATH;
+      }
+    });
+
     it('respects SLINE_CACHE_DIR env variable', () => {
       const orig = process.env.SLINE_CACHE_DIR;
       try {

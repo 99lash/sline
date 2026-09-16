@@ -3,6 +3,7 @@ import type { ModelQuotaSnapshot, QuotaCacheData, WeeklyQuotaSnapshot } from '..
 import { resolveFallbackModel } from './model.js';
 import { ANSI_BOLD, ANSI_RESET, getPercentageColor, getPercentageColorHex } from '../../themes/grading.js';
 import { hexToAnsiFg } from '../../formatters/ansi.js';
+import { formatResetTime } from '../../formatters/time.js';
 
 export function normalizeModelName(name: string): string {
   return (typeof name === 'string' ? name : '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -125,7 +126,8 @@ export const quotaResetCountdownWidget: WidgetDefinition = {
   render: (context: WidgetContext): WidgetRenderResult => {
     const model = resolveFallbackModel(context);
     const quotaInfo = resolveModelQuota(model, context.quotaCache);
-    const countdown = context.quota?.resetCountdownHuman || quotaInfo.refreshes_in || context.t('common.na', 'N/A');
+    const dynamicCountdown = quotaInfo.reset_time ? formatResetTime(quotaInfo.reset_time) : '';
+    const countdown = context.quota?.resetCountdownHuman || dynamicCountdown || quotaInfo.refreshes_in || context.t('common.na', 'N/A');
     const label = context.t('widgets.quota-reset-countdown', 'Hourly Reset:');
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const infoColor = hexToAnsiFg(context.theme.palette.tier1);
@@ -187,7 +189,8 @@ export const quotaWeeklyCountdownWidget: WidgetDefinition = {
   render: (context: WidgetContext): WidgetRenderResult => {
     const model = resolveFallbackModel(context);
     const weeklyInfo = resolveWeeklyQuota(model, context.quotaCache);
-    const countdown = context.quota?.weeklyResetCountdownHuman || weeklyInfo.refreshes_in || context.t('common.na', 'N/A');
+    const dynamicCountdown = weeklyInfo.reset_time ? formatResetTime(weeklyInfo.reset_time) : '';
+    const countdown = context.quota?.weeklyResetCountdownHuman || dynamicCountdown || weeklyInfo.refreshes_in || context.t('common.na', 'N/A');
     const label = context.t('widgets.quota-weekly-countdown', 'Weekly Reset:');
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const infoColor = hexToAnsiFg(context.theme.palette.tier1);

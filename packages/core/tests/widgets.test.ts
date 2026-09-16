@@ -151,6 +151,35 @@ describe('widgets engine and registry', () => {
     expect(weeklyCountdownRes.value).toBe('5d 12h');
   });
 
+  it('computes dynamic reset countdown when reset_time ISO timestamp is provided', () => {
+    const futureReset = new Date(Date.now() + 45 * 60 * 1000).toISOString();
+    const ctx = createMockContext({
+      quota: undefined,
+      quotaCache: {
+        models: {
+          claude37sonnet: {
+            remaining_percentage: 95,
+            reset_time: futureReset,
+            refreshes_in: 'old_static_value'
+          }
+        },
+        weekly: {
+          '3p': {
+            remaining_percentage: 90,
+            reset_time: futureReset,
+            refreshes_in: 'old_weekly_value'
+          }
+        }
+      }
+    });
+
+    const countdownRes = defaultWidgetRegistry.renderWidget('quota-reset-countdown', ctx) as any;
+    expect(countdownRes.value).toMatch(/^4[45]m$/);
+
+    const weeklyCountdownRes = defaultWidgetRegistry.renderWidget('quota-weekly-countdown', ctx) as any;
+    expect(weeklyCountdownRes.value).toMatch(/^4[45]m$/);
+  });
+
   it('renders context-used and token-count widgets accurately', () => {
     const ctx = createMockContext();
     const contextRes = defaultWidgetRegistry.renderWidget('context-used', ctx) as any;

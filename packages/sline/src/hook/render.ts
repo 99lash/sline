@@ -23,7 +23,7 @@ import {
 } from './cache.js';
 import { getGitStatus } from './git.js';
 import { getCliMemoryMB } from './memory.js';
-import { triggerQuotaUpdateIfNeeded } from './scraper.js';
+import { triggerQuotaUpdateIfNeeded, formatResetTime } from './scraper.js';
 
 /**
  * Resolves fallback model name from meta or defaults to 'Gemini 3.5 Flash (High)'.
@@ -192,10 +192,10 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
       model: { displayName: fallbackModel, name: fallbackModel, display_name: fallbackModel },
       quota: {
         availablePercentage: quotaInfo.remaining_percentage,
-        resetCountdownHuman: quotaInfo.refreshes_in,
+        resetCountdownHuman: (quotaInfo.reset_time ? formatResetTime(quotaInfo.reset_time) : null) || quotaInfo.refreshes_in,
         weeklyPercentageGemini: weeklyInfo.remaining_percentage,
         weeklyPercentage3p: weeklyInfo.remaining_percentage,
-        weeklyResetCountdownHuman: weeklyInfo.refreshes_in,
+        weeklyResetCountdownHuman: (weeklyInfo.reset_time ? formatResetTime(weeklyInfo.reset_time) : null) || weeklyInfo.refreshes_in,
         planTier,
         accountEmail: email
       },
