@@ -107,7 +107,14 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
     // Fast metric resolutions
     const quotaInfo = resolveModelQuota(fallbackModel, cache);
     const weeklyInfo = resolveWeeklyQuota(fallbackModel, cache);
-    const gitInfo = getGitStatus(projectPath, lang);
+    const gitInfo = meta?.vcs?.branch
+      ? {
+          branch: meta.vcs.branch,
+          dirty: meta.vcs.dirty ?? meta.vcs.isDirty ?? false,
+          isDirty: meta.vcs.dirty ?? meta.vcs.isDirty ?? false,
+          vcsType: meta.vcs.vcsType || meta.vcs.type || 'git'
+        }
+      : getGitStatus(projectPath, lang);
     const memMb = getCliMemoryMB();
 
     // Context token calculations and persistent session cache
