@@ -7,6 +7,7 @@ import {
   renderCommandWidget,
   resolveModelQuota,
   resolveWeeklyQuota,
+  parseMetaQuota,
   formatTokens,
   safeGetCount
 } from '../src/widgets/index.js';
@@ -151,6 +152,35 @@ describe('widgets engine and registry', () => {
     expect(weeklyCountdownRes.value).toBe('5d 12h');
   });
 
+  it('computes dynamic reset countdown when reset_time ISO timestamp is provided', () => {
+    const futureReset = new Date(Date.now() + 45 * 60 * 1000).toISOString();
+    const ctx = createMockContext({
+      quota: undefined,
+      quotaCache: {
+        models: {
+          claude37sonnet: {
+            remaining_percentage: 95,
+            reset_time: futureReset,
+            refreshes_in: 'old_static_value'
+          }
+        },
+        weekly: {
+          '3p': {
+            remaining_percentage: 90,
+            reset_time: futureReset,
+            refreshes_in: 'old_weekly_value'
+          }
+        }
+      }
+    });
+
+    const countdownRes = defaultWidgetRegistry.renderWidget('quota-reset-countdown', ctx) as any;
+    expect(countdownRes.value).toMatch(/^4[45]m$/);
+
+    const weeklyCountdownRes = defaultWidgetRegistry.renderWidget('quota-weekly-countdown', ctx) as any;
+    expect(weeklyCountdownRes.value).toMatch(/^4[45]m$/);
+  });
+
   it('renders context-used and token-count widgets accurately', () => {
     const ctx = createMockContext();
     const contextRes = defaultWidgetRegistry.renderWidget('context-used', ctx) as any;
@@ -274,5 +304,77 @@ describe('widgets engine and registry', () => {
 
     const res = await renderCommandWidget(cmdConfig, ctx);
     expect(res.isEmpty).toBe(true);
+  });
+
+  it('correctly parses live meta.quota from Antigravity CLI stdin', () => {
+    const parsed = parseMetaQuota({
+      email: 'user@example.com',
+      plan_tier: 'Google AI Pro',
+      quota: {
+        '3p-5h': {
+          remaining_fraction: 1,
+          reset_time: '2026-09-16T22:11:34Z',
+          reset_in_seconds: 17952
+        },
+        '3p-weekly': {
+          remaining_fraction: 0.96299493,
+          reset_time: '2026-09-22T04:07:56Z',
+          reset_in_seconds: 471334
+        },
+        'gemini-5h': {
+          remaining_fraction: 0.3759493,
+          reset_time: '2026-09-16T20:13:32Z',
+          reset_in_seconds: 10870
+        },
+        'gemini-weekly': {
+          remaining_fraction: 0.7482085,
+          reset_time: '2026-09-23T04:43:43Z',
+          reset_in_seconds: 559881
+        }
+      }
+    });
+
+    expect(parsed).not.toBeNull();
+    expect(parsed?.email).toBe('user@example.com');
+    expect(parsed?.planTier).toBe('Google AI Pro');
+    expect(parsed?.models?.['gemini5h']?.remaining_percentage).toBeCloseTo(37.59, 1);
+    expect(parsed?.models?.['gemini']?.remaining_percentage).toBeCloseTo(37.59, 1);
+    expect(parsed?.models?.['3p']?.remaining_percentage).toBe(100);
+    expect(parsed?.weekly?.['gemini']?.remaining_percentage).toBeCloseTo(74.82, 1);
+    expect(parsed?.weekly?.['3p']?.remaining_percentage).toBeCloseTo(96.3, 1);
+
+    // Test resolveModelQuota and resolveWeeklyQuota against this live parsed cache
+    const geminiQuota = resolveModelQuota('Gemini 3.7 Flash (High)', parsed);
+    expect(geminiQuota.remaining_percentage).toBeCloseTo(37.59, 1);
+
+    const claudeQuota = resolveModelQuota('Claude 3.7 Sonnet', parsed);
+    expect(claudeQuota.remaining_percentage).toBe(100);
+
+    const geminiWeekly = resolveWeeklyQuota('Gemini 3.7 Flash (High)', parsed);
+    expect(geminiWeekly.remaining_percentage).toBeCloseTo(74.82, 1);
+
+    const claudeWeekly = resolveWeeklyQuota('Claude 3.7 Sonnet', parsed);
+    expect(claudeWeekly.remaining_percentage).toBeCloseTo(96.3, 1);
+  });
+
+  it('prioritizes live meta email and plan tier over stale cache in account widgets', () => {
+    const ctx = createMockContext({
+      meta: {
+        email: 'real_user@gmail.com',
+        plan_tier: 'Google AI Pro',
+        model: { display_name: 'Gemini 3.7 Flash' }
+      },
+      quotaCache: {
+        email: 'user_49@example.com',
+        planTier: 'Free',
+        models: {}
+      }
+    });
+
+    const emailRes = defaultWidgetRegistry.renderWidget('account-email', ctx) as any;
+    expect(emailRes.value).toBe('real_user@gmail.com');
+
+    const planRes = defaultWidgetRegistry.renderWidget('plan-tier', ctx) as any;
+    expect(planRes.value).toBe('Google AI Pro');
   });
 });

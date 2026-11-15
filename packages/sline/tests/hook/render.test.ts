@@ -108,4 +108,51 @@ describe('Hook Runtime: render engine', () => {
     expect(output).toBeDefined();
     expect(output.length).toBeGreaterThan(0);
   });
+
+  it('renders live meta.quota and updates disk cache immediately, overriding stale mock cache', async () => {
+    // 1. Pre-populate disk cache with stale mock data (user_49, 99%, 49m)
+    writeQuotaCache(
+      {
+        updatedAt: Date.now() - 100000,
+        email: 'user_49@example.com',
+        planTier: 'Free',
+        models: {
+          gemini37flashhigh: { remaining_percentage: 99, refreshes_in: '49m' }
+        }
+      },
+      process.env.SLINE_QUOTA_CACHE_PATH
+    );
+
+    // 2. Pass live session meta with real user, plan, and quota
+    const liveMeta = {
+      model: { id: 'Gemini 3.7 Flash (High)', display_name: 'Gemini 3.7 Flash (High)' },
+      email: 'asherjohn48@gmail.com',
+      plan_tier: 'Google AI Pro',
+      quota: {
+        'gemini-5h': {
+          remaining_fraction: 0.3759,
+          reset_time: new Date(Date.now() + 3 * 3600 * 1000).toISOString(),
+          reset_in_seconds: 10800
+        },
+        'gemini-weekly': {
+          remaining_fraction: 0.7482,
+          reset_time: new Date(Date.now() + 6 * 86400 * 1000).toISOString(),
+          reset_in_seconds: 518400
+        }
+      }
+    };
+
+    const output = await renderHook(liveMeta);
+
+    // Statusline must render real quota percentage (38%), not 99%
+    expect(output).toContain('Gemini 3.7 Flash (High)');
+    expect(output).toContain('38%');
+    expect(output).not.toContain('99%');
+
+    // Disk cache must be updated with real email and real quota
+    const updatedCacheContent = JSON.parse(fs.readFileSync(process.env.SLINE_QUOTA_CACHE_PATH!, 'utf8'));
+    expect(updatedCacheContent.email).toBe('asherjohn48@gmail.com');
+    expect(updatedCacheContent.planTier).toBe('Google AI Pro');
+    expect(updatedCacheContent.models.gemini.remaining_percentage).toBeCloseTo(37.59, 1);
+  });
 });

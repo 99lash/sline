@@ -9,7 +9,7 @@ export const accountEmailWidget: WidgetDefinition = {
   category: 'account',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
-    const email = context.quotaCache?.email || context.quota?.accountEmail || context.meta?.account?.email || context.t('common.unknown', 'Unknown');
+    const email = context.quota?.accountEmail || context.meta?.email || context.meta?.account?.email || context.quotaCache?.email || context.t('common.unknown', 'Unknown');
     const label = context.t('widgets.account-email', 'Account:');
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const primaryColor = hexToAnsiFg(context.theme.palette.primary);
@@ -36,7 +36,7 @@ export const planTierWidget: WidgetDefinition = {
   category: 'account',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
-    const plan = context.quotaCache?.planTier || context.quota?.planTier || context.meta?.account?.plan_tier || context.t('common.unknown', 'Unknown');
+    const plan = context.quota?.planTier || context.meta?.plan_tier || context.meta?.account?.plan_tier || context.quotaCache?.planTier || context.t('common.unknown', 'Unknown');
     const label = context.t('widgets.plan-tier', 'Plan:');
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const primaryColor = hexToAnsiFg(context.theme.palette.primary);

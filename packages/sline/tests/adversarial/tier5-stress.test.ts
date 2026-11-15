@@ -23,7 +23,9 @@ describe('Tier 5 White-Box Adversarial Stress & Hardening Suite', () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sline-tier5-stress-'));
     originalEnv = { ...process.env };
     process.env.SLINE_HOME_DIR = tmpDir;
-    process.env.SLINE_CACHE_PATH = path.join(tmpDir, '.gemini', 'tmp', 'real_quota_cache.json');
+    process.env.SLINE_CACHE_DIR = path.join(tmpDir, '.gemini', 'tmp');
+    process.env.SLINE_QUOTA_CACHE_PATH = path.join(tmpDir, '.gemini', 'tmp', 'real_quota_cache.json');
+    process.env.SLINE_CACHE_PATH = process.env.SLINE_QUOTA_CACHE_PATH;
     process.env.SLINE_CONFIG_PATH = path.join(tmpDir, '.config', 'sline', 'config.json');
   });
 
@@ -104,6 +106,7 @@ describe('Tier 5 White-Box Adversarial Stress & Hardening Suite', () => {
       expect(finalCache).not.toBeNull();
       expect(finalCache?.email).toContain('@example.com');
       expect(finalCache?.models).toBeDefined();
+      expect(fs.existsSync(path.join(tmpDir, '.gemini', 'tmp', 'real_quota_cache.json'))).toBe(true);
     });
   });
 

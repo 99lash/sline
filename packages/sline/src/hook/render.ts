@@ -7,6 +7,7 @@ import {
   getSeparator,
   resolveModelQuota,
   resolveWeeklyQuota,
+  parseMetaQuota,
   type AgenticSessionMeta,
   type RenderContext,
   type SlineConfig,
@@ -16,6 +17,7 @@ import {
 import { readStdinAsync } from './stdin.js';
 import {
   readQuotaCache,
+  writeQuotaCache,
   readContextCache,
   writeContextCache,
   readAccountCache,
@@ -23,7 +25,7 @@ import {
 } from './cache.js';
 import { getGitStatus } from './git.js';
 import { getCliMemoryMB } from './memory.js';
-import { triggerQuotaUpdateIfNeeded } from './scraper.js';
+import { triggerQuotaUpdateIfNeeded, formatResetTime } from './scraper.js';
 
 /**
  * Resolves fallback model name from meta or defaults to 'Gemini 3.5 Flash (High)'.
@@ -72,21 +74,47 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
       return `? for shortcuts | ${fallbackModel}`;
     }
 
-    // Read cache and trigger background refresh if needed
-    const cache: QuotaCacheData | null = readQuotaCache();
-    triggerQuotaUpdateIfNeeded(cache);
+    // Parse meta.quota / meta.email / meta.plan_tier if present in live stdin meta
+    const metaCache = parseMetaQuota(meta);
+    let cache: QuotaCacheData | null = readQuotaCache();
+
+    if (metaCache) {
+      cache = {
+        ...(cache || {}),
+        ...metaCache,
+        models: {
+          ...(cache?.models || {}),
+          ...(metaCache.models || {})
+        },
+        weekly: {
+          ...(cache?.weekly || {}),
+          ...(metaCache.weekly || {})
+        },
+        updatedAt: Date.now()
+      };
+      writeQuotaCache(cache);
+    } else {
+      triggerQuotaUpdateIfNeeded(cache);
+    }
 
     const lang = config.language || 'en';
     const theme = defaultThemeRegistry.getOrDefault(config.theme);
     const t = createTranslator(lang);
 
     const convId = (meta?.conversation_id || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
-    const projectPath = meta?.project?.path || process.cwd();
+    const projectPath = meta?.project?.path || (typeof meta?.cwd === 'string' ? meta.cwd : process.cwd());
 
     // Fast metric resolutions
     const quotaInfo = resolveModelQuota(fallbackModel, cache);
     const weeklyInfo = resolveWeeklyQuota(fallbackModel, cache);
-    const gitInfo = getGitStatus(projectPath, lang);
+    const gitInfo = meta?.vcs?.branch
+      ? {
+          branch: meta.vcs.branch,
+          dirty: meta.vcs.dirty ?? meta.vcs.isDirty ?? false,
+          isDirty: meta.vcs.dirty ?? meta.vcs.isDirty ?? false,
+          vcsType: meta.vcs.vcsType || meta.vcs.type || 'git'
+        }
+      : getGitStatus(projectPath, lang);
     const memMb = getCliMemoryMB();
 
     // Context token calculations and persistent session cache
@@ -113,17 +141,17 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
       });
     }
 
-    // Account metadata
+    // Account metadata - prioritize live meta over cache
     const cachedAccount = readAccountCache();
-    if (meta?.account?.email || meta?.account?.plan_tier) {
+    const email = meta?.email || meta?.account?.email || cache?.email || cachedAccount.email || 'developer@example.com';
+    const planTier = meta?.plan_tier || meta?.account?.plan_tier || cache?.planTier || cachedAccount.planTier || 'Pro';
+
+    if (meta?.email || meta?.account?.email || meta?.plan_tier || meta?.account?.plan_tier) {
       writeAccountCache({
-        email: meta.account.email || cachedAccount.email,
-        planTier: meta.account.plan_tier || cachedAccount.planTier
+        email: meta.email || meta.account?.email || cachedAccount.email,
+        planTier: meta.plan_tier || meta.account?.plan_tier || cachedAccount.planTier
       });
     }
-
-    const email = cache?.email || meta?.account?.email || cachedAccount.email || 'developer@example.com';
-    const planTier = cache?.planTier || meta?.account?.plan_tier || cachedAccount.planTier || 'Pro';
 
     // Agent metrics resolution
     const pendingCount = typeof meta?.pending_input_count === 'number'
@@ -192,10 +220,10 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
       model: { displayName: fallbackModel, name: fallbackModel, display_name: fallbackModel },
       quota: {
         availablePercentage: quotaInfo.remaining_percentage,
-        resetCountdownHuman: quotaInfo.refreshes_in,
+        resetCountdownHuman: (quotaInfo.reset_time ? formatResetTime(quotaInfo.reset_time) : null) || quotaInfo.refreshes_in,
         weeklyPercentageGemini: weeklyInfo.remaining_percentage,
         weeklyPercentage3p: weeklyInfo.remaining_percentage,
-        weeklyResetCountdownHuman: weeklyInfo.refreshes_in,
+        weeklyResetCountdownHuman: (weeklyInfo.reset_time ? formatResetTime(weeklyInfo.reset_time) : null) || weeklyInfo.refreshes_in,
         planTier,
         accountEmail: email
       },
@@ -290,14 +318,28 @@ export async function renderStatusline(
 export function renderStatuslineSync(
   config: SlineConfig,
   meta?: AgenticSessionMeta,
-  options?: RenderOptions
+  options?: { spread?: boolean }
 ): string {
   const fallbackModel = resolveModelName(meta);
   try {
+    const metaCache = parseMetaQuota(meta);
+    const diskCache = readQuotaCache();
+    const cache = metaCache ? {
+      ...(diskCache || {}),
+      ...metaCache,
+      models: { ...(diskCache?.models || {}), ...(metaCache.models || {}) },
+      weekly: { ...(diskCache?.weekly || {}), ...(metaCache.weekly || {}) }
+    } : diskCache;
+
     const lang = config.language || 'en';
     const theme = defaultThemeRegistry.getOrDefault(config.theme);
     const t = createTranslator(lang);
     const termWidth = Math.max(20, meta?.terminal_width || 80);
+
+    const quotaInfo = resolveModelQuota(fallbackModel, cache);
+    const weeklyInfo = resolveWeeklyQuota(fallbackModel, cache);
+    const email = meta?.email || meta?.account?.email || cache?.email || 'developer@example.com';
+    const planTier = meta?.plan_tier || meta?.account?.plan_tier || cache?.planTier || 'Pro';
 
     const systemMetrics = {
       rssMemoryMB: 128,
@@ -317,17 +359,17 @@ export function renderStatuslineSync(
 
     const renderContext: RenderContext = {
       meta: meta || {},
-      quotaCache: null,
+      quotaCache: cache,
       systemMetrics,
       model: { displayName: fallbackModel, name: fallbackModel, display_name: fallbackModel },
       quota: {
-        availablePercentage: 86,
-        resetCountdownHuman: '2h 15m',
-        weeklyPercentageGemini: 92,
-        weeklyPercentage3p: 90,
-        weeklyResetCountdownHuman: '5d 12h',
-        planTier: 'Pro',
-        accountEmail: 'developer@example.com'
+        availablePercentage: quotaInfo.remaining_percentage,
+        resetCountdownHuman: (quotaInfo.reset_time ? formatResetTime(quotaInfo.reset_time) : null) || quotaInfo.refreshes_in,
+        weeklyPercentageGemini: weeklyInfo.remaining_percentage,
+        weeklyPercentage3p: weeklyInfo.remaining_percentage,
+        weeklyResetCountdownHuman: (weeklyInfo.reset_time ? formatResetTime(weeklyInfo.reset_time) : null) || weeklyInfo.refreshes_in,
+        planTier,
+        accountEmail: email
       },
       metrics: {
         contextUsedPercentage: 42,
