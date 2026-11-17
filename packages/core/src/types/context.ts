@@ -114,6 +114,15 @@ export interface AgenticSessionMeta {
     email?: string;
     plan_tier?: string;
   };
+  email?: string;
+  plan_tier?: string;
+  quota?: Record<string, {
+    remaining_fraction?: number;
+    remaining_percentage?: number;
+    reset_time?: string;
+    reset_in_seconds?: number;
+    [key: string]: unknown;
+  }>;
   project?: {
     path?: string;
     name?: string;

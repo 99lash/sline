@@ -13,6 +13,7 @@ export const DEFAULT_QUOTA_CACHE_FILE = 'real_quota_cache.json';
 export function getQuotaCachePath(customPath?: string): string {
   if (customPath) return path.resolve(customPath);
   if (process.env.SLINE_QUOTA_CACHE_PATH) return path.resolve(process.env.SLINE_QUOTA_CACHE_PATH);
+  if (process.env.SLINE_CACHE_PATH) return path.resolve(process.env.SLINE_CACHE_PATH);
   if (process.env.SLINE_CACHE_DIR) return path.join(process.env.SLINE_CACHE_DIR, DEFAULT_QUOTA_CACHE_FILE);
   return path.join(DEFAULT_CACHE_DIR, DEFAULT_QUOTA_CACHE_FILE);
 }
