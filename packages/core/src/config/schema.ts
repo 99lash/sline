@@ -36,6 +36,15 @@ export const SLINE_CONFIG_SCHEMA = {
       enum: ['pipe', 'bullet', 'slash', 'dot', 'none'],
       description: 'Separator style between badges'
     },
+    style: {
+      type: 'object',
+      description: 'Display style for labels and progress meters',
+      properties: {
+        labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
+        meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
+        meterWidth: { type: 'integer', minimum: 1 }
+      }
+    },
     wrapping: {
       type: 'object',
       required: ['mode', 'fallbackWidth'],

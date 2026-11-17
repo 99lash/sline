@@ -2,8 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { renderHook } from '../../src/hook/render.js';
+import { renderHook, renderStatuslineSync } from '../../src/hook/render.js';
 import { writeQuotaCache } from '../../src/hook/cache.js';
+import { getDefaultConfig, applyPreset } from '@sline/core';
 
 describe('Hook Runtime: render engine', () => {
   let tempDir: string;
@@ -59,7 +60,8 @@ describe('Hook Runtime: render engine', () => {
 
     const output = await renderHook(meta);
     expect(output).toContain('Gemini 3.5 Flash (High)');
-    expect(output).toContain('85%');
+    expect(output).toContain('hourly');
+    expect(output).toContain('█████████░');
   });
 
   it('handles multi-line smart wrapping for constrained terminal width', async () => {
@@ -107,5 +109,19 @@ describe('Hook Runtime: render engine', () => {
     const output = await renderHook(meta);
     expect(output).toBeDefined();
     expect(output.length).toBeGreaterThan(0);
+  });
+
+  it('propagates preset style meters into renderStatuslineSync', () => {
+    const def = getDefaultConfig();
+    const defaultOut = renderStatuslineSync(def, { model: { display_name: 'Gemini 3.5 Flash' } });
+    const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, '');
+    const cleanDefault = stripAnsi(defaultOut);
+    expect(cleanDefault).toContain('█');
+    expect(cleanDefault).not.toContain('Model:');
+
+    const quotaCfg = applyPreset(def, 'quota-tracker');
+    const quotaOut = renderStatuslineSync(quotaCfg, { model: { display_name: 'Gemini 3.5 Flash' } });
+    const cleanQuota = stripAnsi(quotaOut);
+    expect(cleanQuota).toContain('●');
   });
 });

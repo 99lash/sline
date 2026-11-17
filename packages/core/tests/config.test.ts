@@ -104,7 +104,25 @@ describe('configuration subsystem', () => {
     expect(updated.activePreset).toBe('minimal');
     expect(updated.theme).toBe('minimal');
     expect(updated.separator).toBe('bullet');
+    expect(updated.style).toEqual({ labels: 'compact', meter: 'text' });
     expect(updated.widgets.length).toBe(3);
     expect(updated.widgets.map(w => w.id)).toEqual(['model-name', 'quota', 'git-branch']);
+
+    const quotaTracker = applyPreset(updated, 'quota-tracker');
+    expect(quotaTracker.style).toEqual({ labels: 'compact', meter: 'dots' });
+  });
+
+  it('preserves valid style and sanitizes invalid style fields on config root', () => {
+    const valid = sanitizeConfig({
+      ...DEFAULT_CONFIG,
+      style: { labels: 'verbose', meter: 'dots', meterWidth: 8 }
+    });
+    expect(valid.style).toEqual({ labels: 'verbose', meter: 'dots', meterWidth: 8 });
+
+    const invalid = sanitizeConfig({
+      ...DEFAULT_CONFIG,
+      style: { labels: 'bogus', meter: 'invalid', meterWidth: -5 }
+    });
+    expect(invalid.style).toEqual({ labels: 'compact', meter: 'bar' });
   });
 });

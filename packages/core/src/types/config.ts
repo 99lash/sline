@@ -98,6 +98,7 @@ export interface SlineConfig {
   language: LanguageCode;
   theme: string;
   separator: SeparatorType;
+  style?: StyleConfig;
   wrapping: WrappingConfig;
   widgets: WidgetConfig[];
   presets: Record<string, PresetDefinition>;

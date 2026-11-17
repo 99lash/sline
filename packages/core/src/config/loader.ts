@@ -99,6 +99,7 @@ export function applyPreset(config: SlineConfig, presetName: string): SlineConfi
     activePreset: presetName,
     theme: preset.theme || config.theme,
     separator: preset.separator || config.separator,
+    style: preset.style ? { ...preset.style } : config.style,
     language: preset.language || config.language,
     wrapping: preset.wrapping
       ? {
