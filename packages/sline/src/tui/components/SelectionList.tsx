@@ -65,6 +65,16 @@ export function computeSelectionWindow<T>(
   };
 }
 
+export function getSelectionItemBadge(opts: { isSavedActive: boolean; isHovered: boolean }): { text: string; color: string } | undefined {
+  if (opts.isSavedActive) {
+    return { text: '(active)', color: '#5cdb6d' }; // green
+  }
+  if (opts.isHovered) {
+    return { text: '(preview)', color: '#e5c07b' }; // yellow
+  }
+  return undefined;
+}
+
 export const SelectionList: React.FC<SelectionListProps> = ({
   title,
   items,
@@ -98,13 +108,14 @@ export const SelectionList: React.FC<SelectionListProps> = ({
         const formattedSubtitle = item.subtitle
           ? (item.subtitle.startsWith('↳') ? item.subtitle : `↳ ${item.subtitle}`)
           : undefined;
+        const badge = getSelectionItemBadge({ isSavedActive: Boolean(item.active), isHovered: isSelected });
 
         if (isSelected) {
           return (
             <Box key={item.id} flexDirection="column">
               <Text bold color="white">
                 {`❯ ${item.title}`}
-                {item.active ? <Text color="#737373"> (active)</Text> : null}
+                {badge ? <Text color={badge.color}>{` ${badge.text}`}</Text> : null}
               </Text>
               {formattedSubtitle ? (
                 <Box paddingLeft={2}>
@@ -119,7 +130,7 @@ export const SelectionList: React.FC<SelectionListProps> = ({
           <Box key={item.id}>
             <Text color="#d4d4d4">
               {`  ${item.title}`}
-              {item.active ? <Text color="#737373"> (active)</Text> : null}
+              {badge ? <Text color={badge.color}>{` ${badge.text}`}</Text> : null}
             </Text>
           </Box>
         );

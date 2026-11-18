@@ -23,6 +23,20 @@ export const SETTINGS_FOOTER_ACTIONS: FooterAction[] = [
   { key: '[Esc]', label: 'Cancel' }
 ];
 
+export const PRESET_FOOTER_ACTIONS: FooterAction[] = [
+  { key: '[↑/↓]', label: 'Navigate' },
+  { key: '[Enter]', label: 'Apply' },
+  { key: '[N]', label: 'New Preset' },
+  { key: '[E]', label: 'Edit Preset' },
+  { key: '[D]', label: 'Delete Preset' },
+  { key: '[Esc]', label: 'Cancel' }
+];
+
+export const WIZARD_FOOTER_ACTIONS: FooterAction[] = [
+  { key: '[Enter]', label: 'Next / Save' },
+  { key: '[Esc]', label: 'Back / Cancel' }
+];
+
 export const FOOTER_ACTIONS = WIDGET_FOOTER_ACTIONS;
 
 export interface FooterProps {

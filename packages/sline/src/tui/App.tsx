@@ -3,16 +3,17 @@ import { Box, useInput, useApp, useStdout } from 'ink';
 import { loadConfig, saveConfig, applyPreset, type SlineConfig } from '@sline/core';
 import { Header, getHeaderLayout } from './components/Header.js';
 import { LivePreview } from './components/LivePreview.js';
-import { WidgetList } from './components/WidgetList.js';
-import { Footer, WIDGET_FOOTER_ACTIONS, SETTINGS_FOOTER_ACTIONS } from './components/Footer.js';
+import { WidgetList, orderWidgetsEnabledFirst } from './components/WidgetList.js';
+import { Footer, WIDGET_FOOTER_ACTIONS, SETTINGS_FOOTER_ACTIONS, PRESET_FOOTER_ACTIONS, WIZARD_FOOTER_ACTIONS } from './components/Footer.js';
 import { PresetModal } from './components/PresetModal.js';
+import { PresetWizard, isBuiltinPreset, deletePreset } from './components/PresetWizard.js';
 import { SeparatorModal } from './components/SeparatorModal.js';
 import { ThemeModal } from './components/ThemeModal.js';
 import { LanguageModal } from './components/LanguageModal.js';
 import { syncAntigravitySettings, registerTrustedHook, deployHookFiles } from '../adapters/index.js';
-import { SEPARATORS, BUILTIN_THEMES, getAvailableLocales, type SeparatorStyle, type SupportedLocale } from '@sline/core';
+import { SEPARATORS, BUILTIN_THEMES, BUILTIN_PRESETS, getAvailableLocales, type SeparatorStyle, type SupportedLocale, type PresetDefinition } from '@sline/core';
 
-export type TuiViewMode = 'widgets' | 'themes' | 'presets' | 'separators' | 'languages';
+export type TuiViewMode = 'widgets' | 'themes' | 'presets' | 'separators' | 'languages' | 'preset-wizard';
 
 interface AppProps {
   initialConfig?: SlineConfig;
@@ -55,12 +56,22 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
   const columns = dimensions.columns;
   const rows = dimensions.rows;
-  const [config, setConfig] = useState<SlineConfig>(() => initialConfig || loadConfig());
+  const [config, setConfig] = useState<SlineConfig>(() => {
+    const loaded = initialConfig || loadConfig();
+    return {
+      ...loaded,
+      widgets: orderWidgetsEnabledFirst(loaded.widgets || []),
+    };
+  });
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const [viewMode, setViewMode] = useState<TuiViewMode>('widgets');
   const [settingIndex, setSettingIndex] = useState(0);
   const backupConfigRef = useRef<SlineConfig | null>(null);
+
+  const [wizardPresetName, setWizardPresetName] = useState('');
+  const [wizardPreset, setWizardPreset] = useState<Partial<PresetDefinition> | undefined>(undefined);
+  const [wizardIsEditing, setWizardIsEditing] = useState(false);
 
   const [statusMessage, setStatusMessage] = useState<string | undefined>(undefined);
 
@@ -70,7 +81,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
   const widgets = config.widgets || [];
   const selectedWidget = widgets[selectedIndex];
-  const presetNames = Array.from(new Set(['default', ...Object.keys(config.presets || {})]));
+  const presetNames = Array.from(new Set([
+    ...Object.keys(BUILTIN_PRESETS),
+    ...Object.keys(config.presets || {})
+  ]));
   const separatorStyles = Object.keys(SEPARATORS) as SeparatorStyle[];
   const themeKeys = Object.keys(BUILTIN_THEMES);
   const availableLocales = getAvailableLocales();
@@ -93,8 +107,69 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
       return;
     }
 
+    if (viewMode === 'preset-wizard') {
+      return;
+    }
+
     // Modal / Setting Interaction Mode
     if (viewMode !== 'widgets') {
+      if (viewMode === 'presets') {
+        if (input === 'n' || input === 'N') {
+          setWizardPresetName('');
+          setWizardPreset({
+            language: config.language,
+            widgets: config.widgets,
+            style: { labels: 'compact', meter: 'bar' },
+            separator: config.separator,
+            theme: config.theme
+          });
+          setWizardIsEditing(false);
+          setViewMode('preset-wizard');
+          return;
+        }
+
+        if (input === 'e' || input === 'E') {
+          const selectedPresetName = presetNames[settingIndex] || 'default';
+          const existing = config.presets?.[selectedPresetName] || (BUILTIN_PRESETS as any)?.[selectedPresetName];
+          setWizardPresetName(selectedPresetName);
+          setWizardPreset(existing ? JSON.parse(JSON.stringify(existing)) : undefined);
+          setWizardIsEditing(true);
+          setViewMode('preset-wizard');
+          return;
+        }
+
+        if (input === 'd' || input === 'D' || key.delete) {
+          const selectedPresetName = presetNames[settingIndex] || 'default';
+          if (isBuiltinPreset(selectedPresetName)) {
+            setStatusMessage(`⚠️ Cannot delete built-in preset "${selectedPresetName}"`);
+            return;
+          }
+          // Use backup config (saved state before live preview) for deletion
+          // so we correctly detect if the deleted preset was the *saved* active preset
+          const sourceConfig = backupConfigRef.current || config;
+          const res = deletePreset(sourceConfig, selectedPresetName);
+          if (res.success) {
+            setConfig(res.config);
+            try {
+              saveConfig(res.config);
+            } catch (err: any) {
+              setStatusMessage(`⚠️ Failed to save configuration: ${err.message}`);
+              return;
+            }
+            backupConfigRef.current = res.config;
+            const newPresetNames = Array.from(new Set([
+              ...Object.keys(BUILTIN_PRESETS),
+              ...Object.keys(res.config.presets || {})
+            ]));
+            setSettingIndex(prev => Math.min(prev, Math.max(0, newPresetNames.length - 1)));
+            setStatusMessage(`✓ Deleted preset "${selectedPresetName}"`);
+          } else {
+            setStatusMessage(`⚠️ ${res.error || 'Failed to delete preset'}`);
+          }
+          return;
+        }
+      }
+
       if (key.escape) {
         if (backupConfigRef.current) {
           const restored = backupConfigRef.current;
@@ -117,9 +192,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
           const chosen = presetNames[settingIndex] || 'default';
           try {
             const updated = applyPreset(backupConfigRef.current || config, chosen);
-            setConfig(updated);
-            if (updated.widgets && updated.widgets.length > 0) {
-              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
+            setConfig({ ...updated, widgets: orderedWidgets });
+            if (orderedWidgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, orderedWidgets.length - 1));
             } else {
               setSelectedIndex(0);
             }
@@ -128,7 +204,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
             setStatusMessage(`⚠️ Failed to apply preset "${chosen}"`);
           }
         } else if (viewMode === 'separators') {
-          const chosen = separatorStyles[settingIndex] || 'slant';
+          const chosen = separatorStyles[settingIndex] || 'pipe';
           setConfig(prev => ({ ...prev, separator: chosen }));
           setStatusMessage(`✓ Changed separator to "${chosen}"`);
         } else if (viewMode === 'languages') {
@@ -154,9 +230,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
           const chosen = presetNames[next] || 'default';
           try {
             const updated = applyPreset(backupConfigRef.current || config, chosen);
-            setConfig(updated);
-            if (updated.widgets && updated.widgets.length > 0) {
-              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
+            setConfig({ ...updated, widgets: orderedWidgets });
+            if (orderedWidgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, orderedWidgets.length - 1));
             } else {
               setSelectedIndex(0);
             }
@@ -164,7 +241,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
         } else if (viewMode === 'separators') {
           const next = settingIndex > 0 ? settingIndex - 1 : separatorStyles.length - 1;
           setSettingIndex(next);
-          const chosen = separatorStyles[next] || 'slant';
+          const chosen = separatorStyles[next] || 'pipe';
           setConfig(prev => ({ ...prev, separator: chosen }));
         } else if (viewMode === 'languages') {
           const next = settingIndex > 0 ? settingIndex - 1 : availableLocales.length - 1;
@@ -188,9 +265,10 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
           const chosen = presetNames[next] || 'default';
           try {
             const updated = applyPreset(backupConfigRef.current || config, chosen);
-            setConfig(updated);
-            if (updated.widgets && updated.widgets.length > 0) {
-              setSelectedIndex(prev => Math.min(prev, updated.widgets.length - 1));
+            const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
+            setConfig({ ...updated, widgets: orderedWidgets });
+            if (orderedWidgets.length > 0) {
+              setSelectedIndex(prev => Math.min(prev, orderedWidgets.length - 1));
             } else {
               setSelectedIndex(0);
             }
@@ -198,7 +276,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
         } else if (viewMode === 'separators') {
           const next = settingIndex < separatorStyles.length - 1 ? settingIndex + 1 : 0;
           setSettingIndex(next);
-          const chosen = separatorStyles[next] || 'slant';
+          const chosen = separatorStyles[next] || 'pipe';
           setConfig(prev => ({ ...prev, separator: chosen }));
         } else if (viewMode === 'languages') {
           const next = settingIndex < availableLocales.length - 1 ? settingIndex + 1 : 0;
@@ -238,7 +316,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
     if (input === 'x' || input === 'X') {
       backupConfigRef.current = JSON.parse(JSON.stringify(config));
-      const activeIdx = separatorStyles.indexOf(config.separator || 'slant');
+      const activeIdx = separatorStyles.indexOf(config.separator || 'pipe');
       setSettingIndex(activeIdx >= 0 ? activeIdx : 0);
       setViewMode('separators');
       return;
@@ -265,9 +343,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
       return;
     }
 
+    const activeCount = widgets.filter(w => w.enabled).length;
+
     if ((key.shift && (key.upArrow || input === 'K')) || input === 'K') {
-      // Reorder widget UP
-      if (selectedIndex > 0) {
+      // Reorder widget UP within active set
+      if (selectedIndex > 0 && selectedIndex < activeCount) {
         const nextWidgets = [...widgets];
         const temp = nextWidgets[selectedIndex]!;
         nextWidgets[selectedIndex] = nextWidgets[selectedIndex - 1]!;
@@ -280,8 +360,8 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
     }
 
     if ((key.shift && (key.downArrow || input === 'J')) || input === 'J') {
-      // Reorder widget DOWN
-      if (selectedIndex < widgets.length - 1) {
+      // Reorder widget DOWN within active set
+      if (selectedIndex >= 0 && selectedIndex < activeCount - 1) {
         const nextWidgets = [...widgets];
         const temp = nextWidgets[selectedIndex]!;
         nextWidgets[selectedIndex] = nextWidgets[selectedIndex + 1]!;
@@ -306,11 +386,26 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
     if (input === ' ') {
       // Toggle widget enabled
       if (selectedWidget) {
+        const wasEnabled = Boolean(selectedWidget.enabled);
+        const targetId = selectedWidget.id;
+
         const nextWidgets = widgets.map((w, idx) =>
           idx === selectedIndex ? { ...w, enabled: !w.enabled } : w
         );
-        setConfig({ ...config, widgets: nextWidgets });
-        setStatusMessage(`Toggled "${selectedWidget.id}" ${!selectedWidget.enabled ? 'ON' : 'OFF'}`);
+        const reordered = orderWidgetsEnabledFirst(nextWidgets);
+        setConfig({ ...config, widgets: reordered });
+
+        const newActiveCount = reordered.filter(w => w.enabled).length;
+
+        if (!wasEnabled) {
+          // Inactive widget enabled -> moves to bottom of active section, adjust selectedIndex to follow newly enabled widget
+          const newIdx = reordered.findIndex(w => w.id === targetId);
+          setSelectedIndex(newIdx >= 0 ? newIdx : Math.max(0, newActiveCount - 1));
+        } else {
+          // Active widget disabled -> moves into inactive section, adjust selectedIndex
+          setSelectedIndex(prev => Math.min(prev, reordered.length - 1));
+        }
+        setStatusMessage(`Toggled "${targetId}" ${!wasEnabled ? 'ON' : 'OFF'}`);
       }
       return;
     }
@@ -320,6 +415,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
   const headerHeight = layout === 'row' ? 8 : layout === 'column' ? 11 : 3;
   const overhead = headerHeight + 10;
   const dynamicWindowSize = Math.min(8, Math.max(3, rows - overhead));
+
+  const savedActiveTheme = backupConfigRef.current?.theme || config.theme;
+  const savedActivePreset = backupConfigRef.current?.activePreset || config.activePreset;
+  const savedActiveSep = backupConfigRef.current?.separator || config.separator;
+  const savedActiveLang = backupConfigRef.current?.language || config.language;
 
   return (
     <Box flexDirection="column" padding={1} width="100%">
@@ -334,30 +434,66 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
       </Box>
 
       <Box marginTop={1}>
-        {viewMode === 'themes' ? (
+        {viewMode === 'preset-wizard' ? (
+          <PresetWizard
+            initialPresetName={wizardPresetName}
+            initialPreset={wizardPreset}
+            isEditing={wizardIsEditing}
+            columns={columns}
+            onSave={(name, presetDef) => {
+              try {
+                const nextPresets = {
+                  ...config.presets,
+                  [name]: presetDef
+                };
+                let nextConfig: SlineConfig = {
+                  ...config,
+                  presets: nextPresets
+                };
+                nextConfig = applyPreset(nextConfig, name);
+                const orderedWidgets = orderWidgetsEnabledFirst(nextConfig.widgets || []);
+                nextConfig = { ...nextConfig, widgets: orderedWidgets };
+                setConfig(nextConfig);
+                saveConfig(nextConfig);
+                deployHookFiles();
+                syncAntigravitySettings({ config: nextConfig });
+                registerTrustedHook();
+                backupConfigRef.current = null;
+                setViewMode('widgets');
+                setStatusMessage(`✓ Preset "${name}" saved and applied!`);
+              } catch (err: any) {
+                setStatusMessage(`⚠️ Error saving preset: ${err.message}`);
+                setViewMode('widgets');
+              }
+            }}
+            onCancel={() => {
+              setViewMode('presets');
+            }}
+          />
+        ) : viewMode === 'themes' ? (
           <ThemeModal
-            config={config}
+            config={{ ...config, theme: savedActiveTheme }}
             selectedIndex={settingIndex}
             windowSize={dynamicWindowSize}
             width="100%"
           />
         ) : viewMode === 'presets' ? (
           <PresetModal
-            config={config}
+            config={{ ...config, activePreset: savedActivePreset }}
             selectedIndex={settingIndex}
             windowSize={dynamicWindowSize}
             width="100%"
           />
         ) : viewMode === 'separators' ? (
           <SeparatorModal
-            config={config}
+            config={{ ...config, separator: savedActiveSep }}
             selectedIndex={settingIndex}
             windowSize={dynamicWindowSize}
             width="100%"
           />
         ) : viewMode === 'languages' ? (
           <LanguageModal
-            config={config}
+            config={{ ...config, language: savedActiveLang }}
             selectedIndex={settingIndex}
             windowSize={dynamicWindowSize}
             width="100%"
@@ -374,7 +510,15 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
       <Footer
         statusMessage={statusMessage}
-        actions={viewMode === 'widgets' ? WIDGET_FOOTER_ACTIONS : SETTINGS_FOOTER_ACTIONS}
+        actions={
+          viewMode === 'widgets'
+            ? WIDGET_FOOTER_ACTIONS
+            : viewMode === 'presets'
+            ? PRESET_FOOTER_ACTIONS
+            : viewMode === 'preset-wizard'
+            ? WIZARD_FOOTER_ACTIONS
+            : SETTINGS_FOOTER_ACTIONS
+        }
       />
     </Box>
   );

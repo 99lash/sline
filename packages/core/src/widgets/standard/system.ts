@@ -1,6 +1,7 @@
 import type { WidgetDefinition, WidgetContext, WidgetRenderResult } from '../../types/widget.js';
 import { ANSI_BOLD, ANSI_RESET, getCountColor, getCountColorHex, getSandboxColor } from '../../themes/grading.js';
 import { hexToAnsiFg } from '../../formatters/ansi.js';
+import { resolveWidgetStyle } from '../../formatters/meters.js';
 
 export function safeGetCount(val: unknown): number {
   if (val === undefined || val === null) return 0;
@@ -107,6 +108,7 @@ export const backgroundTasksWidget: WidgetDefinition = {
   category: 'system',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const count = safeGetCount(
       context.meta?.background_tasks ??
       context.meta?.background_tasks_count ??
@@ -115,14 +117,22 @@ export const backgroundTasksWidget: WidgetDefinition = {
       context.systemMetrics?.backgroundTasksCount ??
       0
     );
-    const label = context.t('widgets.background-tasks', 'BG:');
     const value = count.toString();
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getCountColor(count, context.theme);
     const colorHex = getCountColorHex(count, context.theme.palette);
 
-    const rawText = `${label} ${value}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'tasks';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.background-tasks', 'BG:');
+    }
+
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
+      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
 
     return {
       id: 'background-tasks',

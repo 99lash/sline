@@ -3,6 +3,7 @@ import type {
   WidgetConfig,
   LanguageCode,
   SeparatorType,
+  StyleConfig,
   WrapMode,
   PresetDefinition
 } from '../types/config.js';
@@ -11,12 +12,10 @@ import { BUILTIN_PRESETS } from './presets.js';
 import { normalizeLocaleCode } from '../i18n/loader.js';
 
 const VALID_SEPARATORS: Set<SeparatorType> = new Set([
-  'slant',
-  'round',
-  'bullet',
   'pipe',
-  'arrow',
-  'ascii',
+  'bullet',
+  'slash',
+  'dot',
   'none'
 ]);
 
@@ -25,6 +24,36 @@ const VALID_WRAP_MODES: Set<WrapMode> = new Set([
   'truncate',
   'none'
 ]);
+
+const VALID_LABEL_MODES: Set<NonNullable<StyleConfig['labels']>> = new Set([
+  'compact',
+  'verbose',
+  'none'
+]);
+
+const VALID_METER_MODES: Set<NonNullable<StyleConfig['meter']>> = new Set([
+  'bar',
+  'dots',
+  'text'
+]);
+
+function sanitizeStyle(raw: unknown): StyleConfig | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return undefined;
+  }
+  const obj = raw as Record<string, unknown>;
+  const style: StyleConfig = {};
+  if (typeof obj.labels === 'string' && VALID_LABEL_MODES.has(obj.labels as NonNullable<StyleConfig['labels']>)) {
+    style.labels = obj.labels as StyleConfig['labels'];
+  }
+  if (typeof obj.meter === 'string' && VALID_METER_MODES.has(obj.meter as NonNullable<StyleConfig['meter']>)) {
+    style.meter = obj.meter as StyleConfig['meter'];
+  }
+  if (typeof obj.meterWidth === 'number' && Number.isFinite(obj.meterWidth) && obj.meterWidth >= 1) {
+    style.meterWidth = Math.floor(obj.meterWidth);
+  }
+  return Object.keys(style).length > 0 ? style : undefined;
+}
 
 export interface ValidationResult {
   valid: boolean;
@@ -120,6 +149,7 @@ export function normalizePresetDefinition(preset: unknown): PresetDefinition | n
     separator,
     language,
     wrapping,
+    style: sanitizeStyle(p.style),
     widgets: normalizedWidgets
   };
 }
@@ -235,6 +265,8 @@ export function validateConfig(raw: unknown): ValidationResult {
     widgets = JSON.parse(JSON.stringify(DEFAULT_CONFIG.widgets));
   }
 
+  const style = sanitizeStyle(input.style) ?? presets[activePreset]?.style;
+
   const sanitized: SlineConfig = {
     $schema: typeof input.$schema === 'string' ? input.$schema : DEFAULT_SCHEMA_URL,
     version,
@@ -242,6 +274,7 @@ export function validateConfig(raw: unknown): ValidationResult {
     language,
     theme,
     separator,
+    ...(style ? { style } : {}),
     wrapping,
     widgets,
     presets

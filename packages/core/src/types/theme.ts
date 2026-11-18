@@ -44,7 +44,7 @@ export interface ThemeDefinition {
   colors?: ThemeColors;
 }
 
-export type SeparatorStyle = 'slant' | 'round' | 'bullet' | 'pipe' | 'arrow' | 'ascii' | 'none';
+export type SeparatorStyle = 'pipe' | 'bullet' | 'slash' | 'dot' | 'none';
 
 export interface SeparatorDefinition {
   name: SeparatorStyle;

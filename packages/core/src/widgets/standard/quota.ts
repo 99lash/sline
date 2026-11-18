@@ -3,6 +3,7 @@ import type { ModelQuotaSnapshot, QuotaCacheData, WeeklyQuotaSnapshot, AgenticSe
 import { resolveFallbackModel } from './model.js';
 import { ANSI_BOLD, ANSI_RESET, getPercentageColor, getPercentageColorHex } from '../../themes/grading.js';
 import { hexToAnsiFg } from '../../formatters/ansi.js';
+import { formatMeter, resolveWidgetStyle } from '../../formatters/meters.js';
 import { formatResetTime } from '../../formatters/time.js';
 
 export function normalizeModelName(name: string): string {
@@ -213,19 +214,29 @@ export const quotaWidget: WidgetDefinition = {
   category: 'quota',
   defaultEnabled: true,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const model = resolveFallbackModel(context);
     const quotaInfo = resolveModelQuota(model, context.quotaCache);
     const pct = typeof context.quota?.availablePercentage === 'number'
       ? context.quota.availablePercentage
       : quotaInfo.remaining_percentage;
-    const label = context.t('widgets.quota', 'Hourly Available:');
-    const value = `${Math.round(pct)}%`;
+    const value = formatMeter(pct, { style: style.meter, width: style.meterWidth });
+
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'hourly';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.quota', 'Hourly Available:');
+    }
+
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getPercentageColor(pct, context.theme);
     const colorHex = getPercentageColorHex(pct, context.theme.palette);
 
-    const rawText = `${label} ${value}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
+      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
 
     return {
       id: 'quota',
@@ -246,16 +257,25 @@ export const quotaResetCountdownWidget: WidgetDefinition = {
   category: 'quota',
   defaultEnabled: true,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const model = resolveFallbackModel(context);
     const quotaInfo = resolveModelQuota(model, context.quotaCache);
     const dynamicCountdown = quotaInfo.reset_time ? formatResetTime(quotaInfo.reset_time) : '';
     const countdown = context.quota?.resetCountdownHuman || dynamicCountdown || quotaInfo.refreshes_in || context.t('common.na', 'N/A');
-    const label = context.t('widgets.quota-reset-countdown', 'Hourly Reset:');
+
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'reset';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.quota-reset-countdown', 'Hourly Reset:');
+    }
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const infoColor = hexToAnsiFg(context.theme.palette.tier1);
 
-    const rawText = `${label} ${countdown}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${infoColor}${ANSI_BOLD}${countdown}${ANSI_RESET}`;
+    const rawText = label ? `${label} ${countdown}` : countdown;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${infoColor}${ANSI_BOLD}${countdown}${ANSI_RESET}`
+      : `${infoColor}${ANSI_BOLD}${countdown}${ANSI_RESET}`;
 
     return {
       id: 'quota-reset-countdown',
@@ -276,19 +296,29 @@ export const quotaWeeklyWidget: WidgetDefinition = {
   category: 'quota',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const model = resolveFallbackModel(context);
     const weeklyInfo = resolveWeeklyQuota(model, context.quotaCache);
     const pct = typeof context.quota?.weeklyPercentageGemini === 'number'
       ? context.quota.weeklyPercentageGemini
       : weeklyInfo.remaining_percentage;
-    const label = context.t('widgets.quota-weekly', 'Weekly Available:');
-    const value = `${Math.round(pct)}%`;
+    const value = formatMeter(pct, { style: style.meter, width: style.meterWidth });
+
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'weekly';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.quota-weekly', 'Weekly Available:');
+    }
+
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getPercentageColor(pct, context.theme);
     const colorHex = getPercentageColorHex(pct, context.theme.palette);
 
-    const rawText = `${label} ${value}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
+      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
 
     return {
       id: 'quota-weekly',
@@ -309,16 +339,25 @@ export const quotaWeeklyCountdownWidget: WidgetDefinition = {
   category: 'quota',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const model = resolveFallbackModel(context);
     const weeklyInfo = resolveWeeklyQuota(model, context.quotaCache);
     const dynamicCountdown = weeklyInfo.reset_time ? formatResetTime(weeklyInfo.reset_time) : '';
     const countdown = context.quota?.weeklyResetCountdownHuman || dynamicCountdown || weeklyInfo.refreshes_in || context.t('common.na', 'N/A');
-    const label = context.t('widgets.quota-weekly-countdown', 'Weekly Reset:');
+
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'weekly-reset';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.quota-weekly-countdown', 'Weekly Reset:');
+    }
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const infoColor = hexToAnsiFg(context.theme.palette.tier1);
 
-    const rawText = `${label} ${countdown}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${infoColor}${ANSI_BOLD}${countdown}${ANSI_RESET}`;
+    const rawText = label ? `${label} ${countdown}` : countdown;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${infoColor}${ANSI_BOLD}${countdown}${ANSI_RESET}`
+      : `${infoColor}${ANSI_BOLD}${countdown}${ANSI_RESET}`;
 
     return {
       id: 'quota-weekly-countdown',

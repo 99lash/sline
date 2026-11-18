@@ -33,8 +33,17 @@ export const SLINE_CONFIG_SCHEMA = {
     },
     separator: {
       type: 'string',
-      enum: ['slant', 'round', 'bullet', 'pipe', 'arrow', 'ascii', 'none'],
+      enum: ['pipe', 'bullet', 'slash', 'dot', 'none'],
       description: 'Separator style between badges'
+    },
+    style: {
+      type: 'object',
+      description: 'Display style for labels and progress meters',
+      properties: {
+        labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
+        meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
+        meterWidth: { type: 'integer', minimum: 1 }
+      }
     },
     wrapping: {
       type: 'object',
@@ -108,6 +117,17 @@ export const SLINE_CONFIG_SCHEMA = {
           compact: {
             type: 'boolean',
             description: 'Compact display mode'
+          },
+          style: {
+            type: 'object',
+            properties: {
+              labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
+              meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
+              meterWidth: { type: 'integer', minimum: 1 }
+            }
+          },
+          separatorAfter: {
+            type: 'string'
           }
         }
       }
@@ -124,7 +144,7 @@ export const SLINE_CONFIG_SCHEMA = {
           theme: { type: 'string' },
           separator: {
             type: 'string',
-            enum: ['slant', 'round', 'bullet', 'pipe', 'arrow', 'ascii', 'none']
+            enum: ['pipe', 'bullet', 'slash', 'dot', 'none']
           },
           language: {
             type: 'string',
@@ -136,6 +156,14 @@ export const SLINE_CONFIG_SCHEMA = {
               mode: { type: 'string', enum: ['smart-wrap', 'truncate', 'none'] },
               fallbackWidth: { type: 'integer', minimum: 20 },
               maxLines: { type: 'integer', minimum: 1 }
+            }
+          },
+          style: {
+            type: 'object',
+            properties: {
+              labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
+              meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
+              meterWidth: { type: 'integer', minimum: 1 }
             }
           },
           widgets: {

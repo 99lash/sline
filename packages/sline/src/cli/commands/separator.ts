@@ -6,7 +6,7 @@ export function createSeparatorCommand(): Command {
   const sep = new Command('separator')
     .alias('sep')
     .description('View or change statusline badge separator')
-    .argument('[style]', 'Separator style (pipe, bullet, arrow, none, slant, round, ascii)')
+    .argument('[style]', 'Separator style (pipe, bullet, slash, dot, none)')
     .action((style?: string) => {
       const config = loadConfig();
 

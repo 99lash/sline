@@ -264,6 +264,7 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
       const widgetContext: WidgetContext = {
         ...renderContext,
         widgetConfig: widgetCfg,
+        style: config.style ?? config.presets?.[config.activePreset]?.style,
         language: lang,
         t,
         theme
@@ -405,6 +406,7 @@ export function renderStatuslineSync(
       const widgetContext: WidgetContext = {
         ...renderContext,
         widgetConfig: widgetCfg,
+        style: config.style ?? config.presets?.[config.activePreset]?.style,
         language: lang,
         t,
         theme

@@ -16,6 +16,7 @@ export * from './components/SeparatorModal.js';
 export * from './components/LanguageModal.js';
 export * from './components/SelectionList.js';
 export * from './components/OnboardingWizard.js';
+export * from './components/PresetWizard.js';
 
 /**
  * Computes single-column layout dimensions for dashboard layout based on terminal size.

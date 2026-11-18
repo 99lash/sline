@@ -10,6 +10,7 @@ import {
   getToolConfirmationColor
 } from '../../themes/grading.js';
 import { hexToAnsiFg } from '../../formatters/ansi.js';
+import { resolveWidgetStyle } from '../../formatters/meters.js';
 
 export const agentStateWidget: WidgetDefinition = {
   id: 'agent-state',
@@ -18,11 +19,29 @@ export const agentStateWidget: WidgetDefinition = {
   category: 'agent',
   defaultEnabled: true,
   render: (context: WidgetContext): WidgetRenderResult => {
-    const state = context.meta?.agent_state || context.agent?.state || 'idle';
-    const label = context.t('widgets.agent-state', 'Agent:');
-    const labelColor = hexToAnsiFg(context.theme.palette.label);
+    const style = resolveWidgetStyle(context);
+    const rawState = context.meta?.agent_state ?? context.agent?.state ?? 'idle';
+    const state = typeof rawState === 'string'
+      ? rawState
+      : (typeof rawState === 'object' && rawState !== null && 'state' in rawState && typeof (rawState as any).state === 'string'
+        ? (rawState as any).state
+        : String(rawState ?? 'idle'));
     const color = getAgentStateColor(state, context.theme);
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
 
+    if (style.labels === 'compact' || style.labels === 'none') {
+      return {
+        id: 'agent-state',
+        rawText: state,
+        formattedText: `${color}${ANSI_BOLD}${state}${ANSI_RESET}`,
+        label: '',
+        value: state,
+        color: context.theme.palette.primary,
+        isEmpty: false,
+      };
+    }
+
+    const label = context.t('widgets.agent-state', 'Agent:');
     const rawText = `${label} ${state}`;
     const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${state}${ANSI_RESET}`;
 
@@ -45,21 +64,38 @@ export const agentProfileWidget: WidgetDefinition = {
   category: 'agent',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     let profile = context.t('common.default', 'Default');
-    const agent = context.meta?.agent || context.agent?.profile;
-    if (typeof agent === 'string' && agent) profile = agent;
-    else if (agent && typeof agent === 'object') {
-      const a = agent as { display_name?: string; name?: string; id?: string; profile?: string };
-      if (a.display_name) profile = a.display_name;
-      else if (a.name) profile = a.name;
-      else if (a.id) profile = a.id;
-      else if (a.profile) profile = a.profile;
+    const agent = context.meta?.agent ?? context.agent?.profile;
+    if (typeof agent === 'string' && agent) {
+      profile = agent;
+    } else if (agent && typeof agent === 'object') {
+      const a = agent as { display_name?: unknown; name?: unknown; id?: unknown; profile?: unknown };
+      if (typeof a.display_name === 'string' && a.display_name) profile = a.display_name;
+      else if (typeof a.name === 'string' && a.name) profile = a.name;
+      else if (typeof a.id === 'string' && a.id) profile = a.id;
+      else if (typeof a.profile === 'string' && a.profile) profile = a.profile;
+      else profile = String(agent);
+    } else if (agent !== undefined && agent !== null) {
+      profile = String(agent);
+    }
+
+    const infoColor = hexToAnsiFg(context.theme.palette.tier1);
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
+
+    if (style.labels === 'compact' || style.labels === 'none') {
+      return {
+        id: 'agent-profile',
+        rawText: profile,
+        formattedText: `${infoColor}${ANSI_BOLD}${profile}${ANSI_RESET}`,
+        label: '',
+        value: profile,
+        color: context.theme.palette.tier1,
+        isEmpty: false,
+      };
     }
 
     const label = context.t('widgets.agent-profile', 'Profile:');
-    const labelColor = hexToAnsiFg(context.theme.palette.label);
-    const infoColor = hexToAnsiFg(context.theme.palette.tier1);
-
     const rawText = `${label} ${profile}`;
     const formattedText = `${labelColor}${label}${ANSI_RESET} ${infoColor}${ANSI_BOLD}${profile}${ANSI_RESET}`;
 
@@ -82,15 +118,28 @@ export const toolConfirmationWidget: WidgetDefinition = {
   category: 'agent',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const isPending = !!(context.meta?.tool_confirmation_pending ?? context.agent?.toolConfirmationPending);
     const confirmLabel = isPending
       ? context.t('toolConfirm.waiting', 'waiting')
       : context.t('toolConfirm.allClear', 'all clear');
-    const label = context.t('widgets.tool-confirmation', 'Awaiting You:');
-    const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getToolConfirmationColor(isPending, context.theme);
     const colorHex = isPending ? context.theme.palette.tier3 : context.theme.palette.tier2;
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
 
+    if (style.labels === 'compact' || style.labels === 'none') {
+      return {
+        id: 'tool-confirmation',
+        rawText: confirmLabel,
+        formattedText: `${color}${ANSI_BOLD}${confirmLabel}${ANSI_RESET}`,
+        label: '',
+        value: confirmLabel,
+        color: colorHex,
+        isEmpty: false,
+      };
+    }
+
+    const label = context.t('widgets.tool-confirmation', 'Awaiting You:');
     const rawText = `${label} ${confirmLabel}`;
     const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${confirmLabel}${ANSI_RESET}`;
 
@@ -113,6 +162,7 @@ export const pendingInputWidget: WidgetDefinition = {
   category: 'agent',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const count = safeGetCount(
       context.meta?.pending_input_count ??
       context.meta?.pending_input ??
@@ -121,14 +171,22 @@ export const pendingInputWidget: WidgetDefinition = {
       context.systemMetrics?.pendingInputCount ??
       0
     );
-    const label = context.t('widgets.pending-input', 'Queue:');
     const value = count.toString();
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getCountColor(count, context.theme);
     const colorHex = getCountColorHex(count, context.theme.palette);
 
-    const rawText = `${label} ${value}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'queue';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.pending-input', 'Queue:');
+    }
+
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
+      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
 
     return {
       id: 'pending-input',
@@ -149,6 +207,7 @@ export const subagentsWidget: WidgetDefinition = {
   category: 'agent',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     let count = 0;
     const subs = context.meta?.subagents;
     if (Array.isArray(subs)) {
@@ -170,14 +229,22 @@ export const subagentsWidget: WidgetDefinition = {
       );
     }
 
-    const label = context.t('widgets.subagents', 'Subagents:');
     const value = count.toString();
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getCountColor(count, context.theme);
     const colorHex = getCountColorHex(count, context.theme.palette);
 
-    const rawText = `${label} ${value}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'subagents';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.subagents', 'Subagents:');
+    }
+
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
+      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
 
     return {
       id: 'subagents',
@@ -198,6 +265,7 @@ export const artifactsWidget: WidgetDefinition = {
   category: 'agent',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const count = safeGetCount(
       context.meta?.artifacts ??
       context.meta?.artifacts_count ??
@@ -206,13 +274,21 @@ export const artifactsWidget: WidgetDefinition = {
       context.systemMetrics?.artifactsCount ??
       0
     );
-    const label = context.t('widgets.artifacts', 'Cumulative Outputs:');
     const value = count.toString();
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const primaryColor = hexToAnsiFg(context.theme.palette.primary);
 
-    const rawText = `${label} ${value}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${primaryColor}${ANSI_BOLD}${value}${ANSI_RESET}`;
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'artifacts';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.artifacts', 'Cumulative Outputs:');
+    }
+
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${primaryColor}${ANSI_BOLD}${value}${ANSI_RESET}`
+      : `${primaryColor}${ANSI_BOLD}${value}${ANSI_RESET}`;
 
     return {
       id: 'artifacts',
@@ -233,15 +309,24 @@ export const conversationIdWidget: WidgetDefinition = {
   category: 'agent',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const rawId = context.meta?.conversation_id ?? context.systemMetrics?.conversationId ?? context.system?.conversationId ?? '';
     const cleanId = typeof rawId === 'string' ? rawId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) : '';
     const shortId = cleanId || context.t('common.unknown', 'Unknown');
-    const label = context.t('widgets.conversation-id', 'Conv:');
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const primaryColor = hexToAnsiFg(context.theme.palette.primary);
 
-    const rawText = `${label} ${shortId}`;
-    const formattedText = `${labelColor}${label}${ANSI_RESET} ${primaryColor}${ANSI_BOLD}${shortId}${ANSI_RESET}`;
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'conv';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.conversation-id', 'Conv:');
+    }
+
+    const rawText = label ? `${label} ${shortId}` : shortId;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${primaryColor}${ANSI_BOLD}${shortId}${ANSI_RESET}`
+      : `${primaryColor}${ANSI_BOLD}${shortId}${ANSI_RESET}`;
 
     return {
       id: 'conversation-id',
@@ -262,15 +347,30 @@ export const modeWidget: WidgetDefinition = {
   category: 'agent',
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
+    const style = resolveWidgetStyle(context);
     const rawMode = context.meta?.cycle_mode ?? context.meta?.mode ?? context.agent?.mode;
-    let modeVal = typeof rawMode === 'string' && rawMode.length > 0 ? rawMode : 'default';
+    let modeVal = typeof rawMode === 'string' && rawMode.length > 0
+      ? rawMode
+      : (typeof rawMode === 'object' && rawMode !== null ? 'default' : String(rawMode ?? 'default'));
     if (typeof modeVal === 'string' && modeVal.length > 0) {
       modeVal = modeVal.charAt(0).toUpperCase() + modeVal.slice(1);
     }
-    const label = context.t('widgets.mode', 'Mode:');
-    const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getModeColor(modeVal, context.theme);
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
 
+    if (style.labels === 'compact' || style.labels === 'none') {
+      return {
+        id: 'mode',
+        rawText: modeVal,
+        formattedText: `${color}${ANSI_BOLD}${modeVal}${ANSI_RESET}`,
+        label: '',
+        value: modeVal,
+        color: context.theme.palette.primary,
+        isEmpty: false,
+      };
+    }
+
+    const label = context.t('widgets.mode', 'Mode:');
     const rawText = `${label} ${modeVal}`;
     const formattedText = `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${modeVal}${ANSI_RESET}`;
 

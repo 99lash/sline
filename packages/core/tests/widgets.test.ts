@@ -19,6 +19,7 @@ describe('widgets engine and registry', () => {
   const createMockContext = (overrides: Partial<WidgetContext> = {}): WidgetContext => ({
     theme: THEME_ANTIGRAVITY_NEON,
     language: 'en',
+    style: { labels: 'verbose' },
     t: (key: string, fallback?: string, params?: Record<string, string | number>) =>
       t(key, fallback, params, 'en'),
     meta: {

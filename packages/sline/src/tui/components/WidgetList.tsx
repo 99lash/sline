@@ -16,7 +16,14 @@ export function getWidgetDisplayMeta(widget: WidgetConfig): WidgetDisplayMeta {
     : (STANDARD_WIDGETS as Record<string, any>)[widget.id];
 
   const category = meta?.category || (widget.type === 'command' ? 'custom' : 'widget');
-  const name = meta?.displayName || (meta as any)?.name || widget.id;
+  const rawName = meta?.displayName || (meta as any)?.name || (widget as any).name || widget.label || widget.id;
+  // Clean text titles: strip emoji and miscellaneous symbols
+  const cleanName = String(rawName)
+    .replace(/[\p{Extended_Pictographic}\u2600-\u27BF]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const name = cleanName || widget.id;
   const description = meta?.description || (widget.type === 'command' ? (widget as any).command || 'Custom shell command widget' : name);
 
   return {
@@ -26,6 +33,67 @@ export function getWidgetDisplayMeta(widget: WidgetConfig): WidgetDisplayMeta {
     description,
     icon: ''
   };
+}
+
+/**
+ * Returns the 26 canonical standard widgets from STANDARD_WIDGETS,
+ * excluding newline aliases and layout segments ('n', 'newline').
+ */
+export function getCanonicalStandardWidgets() {
+  if (!Array.isArray(STANDARD_WIDGETS)) return [];
+  return STANDARD_WIDGETS.filter(
+    (def) => def.id !== 'n' && def.id !== 'newline' && def.category !== 'layout'
+  );
+}
+
+/**
+ * Orders widgets with active (enabled) widgets first in statusline order,
+ * followed by inactive widgets, ensuring all 26 canonical standard widgets
+ * are present in the catalog while preserving any custom widget configs.
+ */
+export function orderWidgetsEnabledFirst(widgets: WidgetConfig[] = []): WidgetConfig[] {
+  const canonical = getCanonicalStandardWidgets();
+  const inputWidgets = Array.isArray(widgets) ? widgets : [];
+
+  const enabledWidgets: WidgetConfig[] = [];
+  const seenIds = new Set<string>();
+
+  // Filter duplicate aliases like 'n' if 'newline' is present in input
+  const hasNewline = inputWidgets.some(w => w?.id === 'newline');
+
+  // 1. First collect all enabled widgets in their rendered statusline order
+  for (const w of inputWidgets) {
+    if (!w || !w.id) continue;
+    if (w.id === 'n' && hasNewline) continue;
+    if (w.enabled && !seenIds.has(w.id)) {
+      enabledWidgets.push({ ...w });
+      seenIds.add(w.id);
+    }
+  }
+
+  // 2. Collect disabled widgets that were in the input (preserving custom options/widgets)
+  const disabledWidgets: WidgetConfig[] = [];
+  for (const w of inputWidgets) {
+    if (!w || !w.id) continue;
+    if (w.id === 'n' && hasNewline) continue;
+    if (!w.enabled && !seenIds.has(w.id)) {
+      disabledWidgets.push({ ...w, enabled: false });
+      seenIds.add(w.id);
+    }
+  }
+
+  // 3. Append remaining standard widgets that were not in the input catalog
+  for (const std of canonical) {
+    if (!seenIds.has(std.id)) {
+      disabledWidgets.push({
+        id: std.id,
+        enabled: false
+      });
+      seenIds.add(std.id);
+    }
+  }
+
+  return [...enabledWidgets, ...disabledWidgets];
 }
 
 export interface WindowingResult {

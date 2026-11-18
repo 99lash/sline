@@ -1,8 +1,8 @@
 import type { ThemeDefinition } from './theme.js';
-import type { LanguageCode, WidgetId, StandardWidgetId, WidgetConfig, CommandWidgetConfig } from './config.js';
+import type { LanguageCode, WidgetId, StandardWidgetId, WidgetConfig, CommandWidgetConfig, StyleConfig } from './config.js';
 import type { AgenticSessionMeta, QuotaCacheData, SystemMetrics, RenderContext } from './context.js';
 
-export type { WidgetId, StandardWidgetId, WidgetConfig, CommandWidgetConfig };
+export type { WidgetId, StandardWidgetId, WidgetConfig, CommandWidgetConfig, StyleConfig };
 
 export type WidgetCategory =
   | 'model'
@@ -23,6 +23,7 @@ export interface WidgetContext extends RenderContext {
   theme: ThemeDefinition;
   language: LanguageCode;
   widgetConfig?: WidgetConfig;
+  style?: StyleConfig;
   t: (key: string, fallback?: string, params?: Record<string, string | number>) => string;
 }
 
