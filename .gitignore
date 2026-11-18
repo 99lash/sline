@@ -10,6 +10,7 @@ build/
 
 # AI Agents, Tools & IDE Local Configurations
 .gemini/
+.sline-dev/
 .claude/
 .agents/
 PROJECT.md
