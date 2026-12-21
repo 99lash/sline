@@ -9,7 +9,7 @@ describe('worktree dev isolation helper (scripts/dev.mjs)', () => {
   let tempRoot: string;
 
   beforeEach(() => {
-    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sline-dev-dx-'));
+    tempRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sline-dev-dx-')));
   });
 
   afterEach(() => {
