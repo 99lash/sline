@@ -148,6 +148,7 @@ export function computeWidgetWindow(
 export interface WidgetListProps {
   widgets: WidgetConfig[];
   selectedIndex: number;
+  title?: string;
   isActivePane?: boolean;
   width?: number | string;
   windowSize?: number;
@@ -156,6 +157,7 @@ export interface WidgetListProps {
 export const WidgetList: React.FC<WidgetListProps> = ({
   widgets,
   selectedIndex,
+  title = 'Active Widgets',
   width = '100%',
   windowSize = 8
 }) => {
@@ -173,7 +175,7 @@ export const WidgetList: React.FC<WidgetListProps> = ({
     >
       <Box marginBottom={1}>
         <Text bold color="white">
-          Active Widgets ({widgets.filter(w => w.enabled).length}/{widgets.length})
+          {title} ({widgets.filter(w => w.enabled).length}/{widgets.length})
         </Text>
       </Box>
 
