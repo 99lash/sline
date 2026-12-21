@@ -74,7 +74,7 @@ When statusline cache data (e.g., API quota balance) exceeds its validity thresh
 
 ## 5. Configuration Schema
 
-Configuration is stored in `~/.config/sline/config.json`:
+Configuration for a normal user is stored in `~/.config/sline/config.json` (during local development and testing, `SLINE_CONFIG_PATH`, `SLINE_HOME_DIR`, `SLINE_WORKSPACE_DIR`, and `SLINE_CACHE_DIR` isolate all reads/writes from your stable user setup — see [docs/DEV_ISOLATION.md](DEV_ISOLATION.md)):
 
 ```json
 {

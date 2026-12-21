@@ -1,0 +1,22 @@
+{
+  "worktree": {
+    "setup": [
+      "pnpm install",
+      "pnpm build"
+    ]
+  },
+  "scripts": {
+    "preview-tui": {
+      "command": "pnpm build && pnpm dev:tui"
+    },
+    "preview-agy": {
+      "command": "pnpm build && pnpm dev:agy"
+    },
+    "preview-hook": {
+      "command": "pnpm build && pnpm dev:hook"
+    },
+    "verify": {
+      "command": "pnpm build && pnpm typecheck && pnpm lint && pnpm test"
+    }
+  }
+}

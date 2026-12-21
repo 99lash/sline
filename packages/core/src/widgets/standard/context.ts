@@ -1,7 +1,7 @@
 import type { WidgetDefinition, WidgetContext, WidgetRenderResult } from '../../types/widget.js';
 import { ANSI_BOLD, ANSI_RESET, getPercentageColor, getPercentageColorHex } from '../../themes/grading.js';
 import { hexToAnsiFg } from '../../formatters/ansi.js';
-import { formatMeter, resolveWidgetStyle } from '../../formatters/meters.js';
+import { formatMeter, formatStyledMeter, resolveWidgetStyle } from '../../formatters/meters.js';
 
 export function formatTokens(num?: number): string {
   if (!num || isNaN(num)) return '0';
@@ -32,11 +32,13 @@ export const contextUsedWidget: WidgetDefinition = {
   render: (context: WidgetContext): WidgetRenderResult => {
     const style = resolveWidgetStyle(context);
     const { usedPct, remainingPct } = extractContextInfo(context);
-    const value = formatMeter(usedPct, {
+    const meterOptions = {
       style: style.meter,
       width: style.meterWidth,
       precision: 1,
-    });
+      showPercentage: style.showPercentage,
+    };
+    const value = formatMeter(usedPct, meterOptions);
 
     let label = '';
     if (style.labels === 'compact') {
@@ -48,11 +50,12 @@ export const contextUsedWidget: WidgetDefinition = {
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getPercentageColor(remainingPct, context.theme);
     const colorHex = getPercentageColorHex(remainingPct, context.theme.palette);
+    const formattedValue = formatStyledMeter(usedPct, meterOptions, `${color}${ANSI_BOLD}`, labelColor, ANSI_RESET);
 
     const rawText = label ? `${label} ${value}` : value;
     const formattedText = label
-      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
-      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+      ? `${labelColor}${label}${ANSI_RESET} ${formattedValue}`
+      : formattedValue;
 
     return {
       id: 'context-used',

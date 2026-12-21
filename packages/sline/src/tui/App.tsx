@@ -4,9 +4,25 @@ import { loadConfig, saveConfig, applyPreset, type SlineConfig } from '@sline/co
 import { Header, getHeaderLayout } from './components/Header.js';
 import { LivePreview } from './components/LivePreview.js';
 import { WidgetList, orderWidgetsEnabledFirst } from './components/WidgetList.js';
-import { Footer, WIDGET_FOOTER_ACTIONS, SETTINGS_FOOTER_ACTIONS, PRESET_FOOTER_ACTIONS, WIZARD_FOOTER_ACTIONS } from './components/Footer.js';
-import { PresetModal } from './components/PresetModal.js';
-import { PresetWizard, isBuiltinPreset, deletePreset } from './components/PresetWizard.js';
+import {
+  Footer,
+  WIDGET_FOOTER_ACTIONS,
+  SETTINGS_FOOTER_ACTIONS,
+  PRESET_FOOTER_ACTIONS,
+  WIZARD_HUB_FOOTER_ACTIONS,
+  WIZARD_NAME_FOOTER_ACTIONS,
+  WIZARD_WIDGETS_FOOTER_ACTIONS,
+  WIZARD_PICKER_FOOTER_ACTIONS
+} from './components/Footer.js';
+import { PresetModal, getPresetNames } from './components/PresetModal.js';
+import {
+  PresetWizard,
+  isBuiltinPreset,
+  deletePreset,
+  generateCustomPresetName,
+  type PresetWizardStep,
+  type PresetEditorMode
+} from './components/PresetWizard.js';
 import { SeparatorModal } from './components/SeparatorModal.js';
 import { ThemeModal } from './components/ThemeModal.js';
 import { LanguageModal } from './components/LanguageModal.js';
@@ -68,10 +84,15 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
   const [viewMode, setViewMode] = useState<TuiViewMode>('widgets');
   const [settingIndex, setSettingIndex] = useState(0);
   const backupConfigRef = useRef<SlineConfig | null>(null);
+  const preWizardConfigRef = useRef<SlineConfig | null>(null);
 
   const [wizardPresetName, setWizardPresetName] = useState('');
   const [wizardPreset, setWizardPreset] = useState<Partial<PresetDefinition> | undefined>(undefined);
   const [wizardIsEditing, setWizardIsEditing] = useState(false);
+  const [wizardMode, setWizardMode] = useState<PresetEditorMode>('new');
+  const [wizardSourceBuiltin, setWizardSourceBuiltin] = useState<string | undefined>(undefined);
+  const [wizardOriginalName, setWizardOriginalName] = useState<string | undefined>(undefined);
+  const [wizardSubView, setWizardSubView] = useState<PresetWizardStep>('hub');
 
   const [statusMessage, setStatusMessage] = useState<string | undefined>(undefined);
 
@@ -81,13 +102,26 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
 
   const widgets = config.widgets || [];
   const selectedWidget = widgets[selectedIndex];
-  const presetNames = Array.from(new Set([
-    ...Object.keys(BUILTIN_PRESETS),
-    ...Object.keys(config.presets || {})
-  ]));
+  const presetNames = getPresetNames(config);
   const separatorStyles = Object.keys(SEPARATORS) as SeparatorStyle[];
   const themeKeys = Object.keys(BUILTIN_THEMES);
   const availableLocales = getAvailableLocales();
+
+  const applyPresetSafely = (source: SlineConfig, presetName: string): SlineConfig => {
+    if (source.presets?.[presetName]) {
+      return applyPreset(source, presetName);
+    }
+    const builtin = (BUILTIN_PRESETS as Record<string, PresetDefinition>)[presetName];
+    if (builtin) {
+      const withBuiltin: SlineConfig = {
+        ...source,
+        presets: { ...source.presets, [presetName]: builtin }
+      };
+      const applied = applyPreset(withBuiltin, presetName);
+      return { ...applied, presets: source.presets };
+    }
+    return applyPreset(source, presetName);
+  };
 
   useInput((input, key) => {
     // Exit on Ctrl+C unconditionally
@@ -115,25 +149,52 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
     if (viewMode !== 'widgets') {
       if (viewMode === 'presets') {
         if (input === 'n' || input === 'N') {
+          const base = backupConfigRef.current || config;
+          preWizardConfigRef.current = JSON.parse(JSON.stringify(config));
+          setWizardMode('new');
+          setWizardSourceBuiltin(undefined);
+          setWizardOriginalName(undefined);
           setWizardPresetName('');
           setWizardPreset({
-            language: config.language,
-            widgets: config.widgets,
-            style: { labels: 'compact', meter: 'bar' },
-            separator: config.separator,
-            theme: config.theme
+            language: base.language,
+            widgets: JSON.parse(JSON.stringify(base.widgets || [])),
+            style: base.style ? { ...base.style } : { labels: 'compact', meter: 'bar' },
+            separator: base.separator,
+            theme: base.theme
           });
           setWizardIsEditing(false);
+          setWizardSubView('name');
           setViewMode('preset-wizard');
           return;
         }
 
         if (input === 'e' || input === 'E') {
+          const base = backupConfigRef.current || config;
           const selectedPresetName = presetNames[settingIndex] || 'default';
-          const existing = config.presets?.[selectedPresetName] || (BUILTIN_PRESETS as any)?.[selectedPresetName];
-          setWizardPresetName(selectedPresetName);
+          const existing =
+            base.presets?.[selectedPresetName] ||
+            (BUILTIN_PRESETS as Record<string, PresetDefinition>)?.[selectedPresetName];
+          preWizardConfigRef.current = JSON.parse(JSON.stringify(config));
+
+          if (isBuiltinPreset(selectedPresetName)) {
+            const customName = generateCustomPresetName(
+              selectedPresetName,
+              getPresetNames(base)
+            );
+            setWizardMode('customize');
+            setWizardSourceBuiltin(selectedPresetName);
+            setWizardOriginalName(undefined);
+            setWizardPresetName(customName);
+          } else {
+            setWizardMode('edit');
+            setWizardSourceBuiltin(undefined);
+            setWizardOriginalName(selectedPresetName);
+            setWizardPresetName(selectedPresetName);
+          }
+
           setWizardPreset(existing ? JSON.parse(JSON.stringify(existing)) : undefined);
           setWizardIsEditing(true);
+          setWizardSubView('hub');
           setViewMode('preset-wizard');
           return;
         }
@@ -157,10 +218,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
               return;
             }
             backupConfigRef.current = res.config;
-            const newPresetNames = Array.from(new Set([
-              ...Object.keys(BUILTIN_PRESETS),
-              ...Object.keys(res.config.presets || {})
-            ]));
+            const newPresetNames = getPresetNames(res.config);
             setSettingIndex(prev => Math.min(prev, Math.max(0, newPresetNames.length - 1)));
             setStatusMessage(`✓ Deleted preset "${selectedPresetName}"`);
           } else {
@@ -191,7 +249,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
         } else if (viewMode === 'presets') {
           const chosen = presetNames[settingIndex] || 'default';
           try {
-            const updated = applyPreset(backupConfigRef.current || config, chosen);
+            const updated = applyPresetSafely(backupConfigRef.current || config, chosen);
             const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
             setConfig({ ...updated, widgets: orderedWidgets });
             if (orderedWidgets.length > 0) {
@@ -229,7 +287,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
           setSettingIndex(next);
           const chosen = presetNames[next] || 'default';
           try {
-            const updated = applyPreset(backupConfigRef.current || config, chosen);
+            const updated = applyPresetSafely(backupConfigRef.current || config, chosen);
             const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
             setConfig({ ...updated, widgets: orderedWidgets });
             if (orderedWidgets.length > 0) {
@@ -264,7 +322,7 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
           setSettingIndex(next);
           const chosen = presetNames[next] || 'default';
           try {
-            const updated = applyPreset(backupConfigRef.current || config, chosen);
+            const updated = applyPresetSafely(backupConfigRef.current || config, chosen);
             const orderedWidgets = orderWidgetsEnabledFirst(updated.widgets || []);
             setConfig({ ...updated, widgets: orderedWidgets });
             if (orderedWidgets.length > 0) {
@@ -439,26 +497,65 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
             initialPresetName={wizardPresetName}
             initialPreset={wizardPreset}
             isEditing={wizardIsEditing}
+            mode={wizardMode}
+            sourceBuiltinName={wizardSourceBuiltin}
+            originalPresetName={wizardOriginalName}
+            existingPresetNames={getPresetNames(backupConfigRef.current || config)}
+            windowSize={dynamicWindowSize}
             columns={columns}
+            onSubViewChange={(subView) => {
+              setWizardSubView(subView);
+            }}
+            onDraftChange={(draft) => {
+              const base = backupConfigRef.current || config;
+              const draftWidgets = Array.isArray(draft.widgets)
+                ? draft.widgets.map(w =>
+                    typeof w === 'string'
+                      ? { id: w, enabled: true }
+                      : { ...w, enabled: w.enabled !== false }
+                  )
+                : base.widgets;
+              setConfig(prev => ({
+                ...prev,
+                activePreset: draft.name || base.activePreset,
+                theme: draft.theme || prev.theme,
+                separator: draft.separator || prev.separator,
+                style: draft.style ? { ...draft.style } : prev.style,
+                language: draft.language || prev.language,
+                widgets: orderWidgetsEnabledFirst(draftWidgets)
+              }));
+            }}
             onSave={(name, presetDef) => {
               try {
-                const nextPresets = {
-                  ...config.presets,
-                  [name]: presetDef
+                const base = backupConfigRef.current || config;
+                const nextPresets: Record<string, PresetDefinition> = {
+                  ...base.presets
                 };
+                if (
+                  wizardMode === 'edit' &&
+                  wizardOriginalName &&
+                  wizardOriginalName !== name
+                ) {
+                  delete nextPresets[wizardOriginalName];
+                }
+                nextPresets[name] = presetDef;
                 let nextConfig: SlineConfig = {
-                  ...config,
+                  ...base,
                   presets: nextPresets
                 };
                 nextConfig = applyPreset(nextConfig, name);
                 const orderedWidgets = orderWidgetsEnabledFirst(nextConfig.widgets || []);
                 nextConfig = { ...nextConfig, widgets: orderedWidgets };
                 setConfig(nextConfig);
+                setSelectedIndex(prev =>
+                  orderedWidgets.length > 0 ? Math.min(prev, orderedWidgets.length - 1) : 0
+                );
                 saveConfig(nextConfig);
                 deployHookFiles();
                 syncAntigravitySettings({ config: nextConfig });
                 registerTrustedHook();
                 backupConfigRef.current = null;
+                preWizardConfigRef.current = null;
                 setViewMode('widgets');
                 setStatusMessage(`✓ Preset "${name}" saved and applied!`);
               } catch (err: any) {
@@ -467,6 +564,11 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
               }
             }}
             onCancel={() => {
+              const restoreTarget = preWizardConfigRef.current || backupConfigRef.current;
+              if (restoreTarget) {
+                setConfig(restoreTarget);
+              }
+              preWizardConfigRef.current = null;
               setViewMode('presets');
             }}
           />
@@ -516,7 +618,13 @@ export const App: React.FC<AppProps> = ({ initialConfig, onExit, onConfigChange 
             : viewMode === 'presets'
             ? PRESET_FOOTER_ACTIONS
             : viewMode === 'preset-wizard'
-            ? WIZARD_FOOTER_ACTIONS
+            ? wizardSubView === 'hub'
+              ? WIZARD_HUB_FOOTER_ACTIONS
+              : wizardSubView === 'name'
+              ? WIZARD_NAME_FOOTER_ACTIONS
+              : wizardSubView === 'widgets'
+              ? WIZARD_WIDGETS_FOOTER_ACTIONS
+              : WIZARD_PICKER_FOOTER_ACTIONS
             : SETTINGS_FOOTER_ACTIONS
         }
       />

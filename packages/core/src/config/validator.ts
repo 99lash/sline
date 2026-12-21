@@ -52,6 +52,9 @@ function sanitizeStyle(raw: unknown): StyleConfig | undefined {
   if (typeof obj.meterWidth === 'number' && Number.isFinite(obj.meterWidth) && obj.meterWidth >= 1) {
     style.meterWidth = Math.floor(obj.meterWidth);
   }
+  if (typeof obj.showPercentage === 'boolean') {
+    style.showPercentage = obj.showPercentage;
+  }
   return Object.keys(style).length > 0 ? style : undefined;
 }
 
@@ -85,6 +88,14 @@ export function normalizeWidgetConfig(entry: unknown): WidgetConfig | null {
       id: rawId,
       enabled
     };
+    if ('style' in obj) {
+      const sanitizedStyle = sanitizeStyle(obj.style);
+      if (sanitizedStyle) {
+        base.style = sanitizedStyle;
+      } else {
+        delete base.style;
+      }
+    }
 
     if (obj.type === 'command') {
       return {

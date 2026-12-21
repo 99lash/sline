@@ -14,7 +14,10 @@ export function getDevPaths(rootDir = process.cwd()) {
     rootDir: resolvedRoot,
     devDir,
     configPath: path.join(devDir, 'config.json'),
+    homeDir: path.join(devDir, 'home'),
+    workspaceDir: path.join(devDir, 'workspace'),
     hookPath: path.join(devDir, 'hook.mjs'),
+    agySettingsPath: path.join(devDir, 'agy-settings.json'),
     geminiDir,
     geminiSettingsPath: path.join(geminiDir, 'settings.json'),
     cliEntryPath: path.join(resolvedRoot, 'packages', 'sline', 'dist', 'index.js'),
@@ -82,9 +85,37 @@ export function setupDevHook(rootDir = process.cwd()) {
     }
   };
 
+  const agySettings = {
+    statusLine: {
+      enabled: true,
+      type: 'command',
+      command
+    }
+  };
+
+  fs.writeFileSync(paths.agySettingsPath, `${JSON.stringify(agySettings, null, 2)}\n`, 'utf8');
   fs.writeFileSync(paths.geminiSettingsPath, `${JSON.stringify(updatedSettings, null, 2)}\n`, 'utf8');
 
   return paths;
+}
+
+/**
+ * Launches Antigravity CLI (agy) with session-only --settings pointing to this worktree's hook.
+ * Never modifies ~/.gemini/antigravity-cli/settings.json or ~/.config/sline/config.json.
+ */
+export function runDevAgy(rootDir = process.cwd(), spawnFn = spawnSync, extraArgs = []) {
+  const paths = setupDevHook(rootDir);
+  const result = spawnFn('agy', ['--settings', paths.agySettingsPath, ...extraArgs], {
+    cwd: paths.rootDir,
+    stdio: 'inherit',
+    env: process.env
+  });
+
+  if (result.error) {
+    throw result.error;
+  }
+
+  return typeof result.status === 'number' ? result.status : 0;
 }
 
 /**
@@ -94,13 +125,17 @@ export function runDevTui(rootDir = process.cwd(), spawnFn = spawnSync) {
   const paths = getDevPaths(rootDir);
   assertBuiltArtifact(paths.cliEntryPath);
   fs.mkdirSync(paths.devDir, { recursive: true });
+  fs.mkdirSync(paths.homeDir, { recursive: true });
+  fs.mkdirSync(paths.workspaceDir, { recursive: true });
 
   const result = spawnFn(process.execPath, [paths.cliEntryPath, 'dashboard'], {
     cwd: paths.rootDir,
     stdio: 'inherit',
     env: {
       ...process.env,
-      SLINE_CONFIG_PATH: paths.configPath
+      SLINE_CONFIG_PATH: paths.configPath,
+      SLINE_HOME_DIR: paths.homeDir,
+      SLINE_WORKSPACE_DIR: paths.workspaceDir
     }
   });
 
@@ -122,12 +157,18 @@ function main() {
     const paths = setupDevHook();
     console.log(`Linked worktree hook -> ${paths.hookPath}`);
     console.log(`Isolated config path -> ${paths.configPath}`);
+    console.log(`Session agy settings -> ${paths.agySettingsPath}`);
     console.log(`Updated settings -> ${paths.geminiSettingsPath}`);
-    console.log('Run "agy" inside this directory to preview this branch statusline (you may be prompted once to trust the project hook).');
+    console.log(`Run "pnpm dev:agy" (or "agy --settings ${paths.agySettingsPath}") to preview this branch statusline in agy without modifying global settings.`);
     return;
   }
 
-  console.error('Usage: node scripts/dev.mjs <tui|hook>');
+  if (subcommand === 'agy') {
+    const exitCode = runDevAgy(process.cwd(), spawnSync, process.argv.slice(3));
+    process.exit(exitCode);
+  }
+
+  console.error('Usage: node scripts/dev.mjs <tui|hook|agy>');
   process.exit(1);
 }
 
