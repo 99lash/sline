@@ -48,11 +48,10 @@ There is no hidden magic. Every filesystem helper in `sline` checks an explicit 
 
 ## 3. What NEVER to Run During Development
 
-Avoid these commands while testing an unreleased branch — they intentionally operate on your **stable user environment**:
+Avoid these pitfalls while testing an unreleased branch — they affect your **stable user environment**:
 
-- `sline` (globally installed binary)
-- `sline init`
-- `node packages/sline/dist/index.js dashboard` (without `SLINE_CONFIG_PATH` + `SLINE_HOME_DIR` + `SLINE_WORKSPACE_DIR`)
+- **Never check out WIP/preview branches in the main repo checkout** if your global `sline` command is linked (`npm link` / `pnpm link --global`) to `<main-repo>/packages/sline/bin/sline.js`. Building a preview branch in the main checkout overwrites the `dist/` that global `sline` runs (and saving from global `sline` will then deploy that preview build to `~/.gemini/antigravity-cli/hooks/sline-render.mjs`). Keep the main checkout on `master` and always use a separate worktree (e.g., `.worktrees/<name>`) for development and previewing.
+- **Never run** `sline` (globally installed binary), `sline init`, or `node packages/sline/dist/index.js dashboard` (without `SLINE_CONFIG_PATH` + `SLINE_HOME_DIR` + `SLINE_WORKSPACE_DIR`) to test unreleased code.
 
 If you ever need to run a one-off CLI command against a worktree build safely, pass the env vars explicitly:
 
