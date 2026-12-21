@@ -32,10 +32,33 @@ export const PRESET_FOOTER_ACTIONS: FooterAction[] = [
   { key: '[Esc]', label: 'Cancel' }
 ];
 
-export const WIZARD_FOOTER_ACTIONS: FooterAction[] = [
-  { key: '[Enter]', label: 'Next / Save' },
-  { key: '[Esc]', label: 'Back / Cancel' }
+export const WIZARD_HUB_FOOTER_ACTIONS: FooterAction[] = [
+  { key: '[↑/↓]', label: 'Navigate' },
+  { key: '[Enter]', label: 'Edit' },
+  { key: '[S]', label: 'Save & Apply' },
+  { key: '[Esc]', label: 'Cancel' }
 ];
+
+export const WIZARD_NAME_FOOTER_ACTIONS: FooterAction[] = [
+  { key: '[Enter]', label: 'Confirm' },
+  { key: '[Esc]', label: 'Back' }
+];
+
+export const WIZARD_WIDGETS_FOOTER_ACTIONS: FooterAction[] = [
+  { key: '[↑/↓]', label: 'Navigate' },
+  { key: '[Space]', label: 'Toggle' },
+  { key: '[Shift+↑/↓]', label: 'Reorder' },
+  { key: '[Enter]', label: 'Done' },
+  { key: '[Esc]', label: 'Cancel' }
+];
+
+export const WIZARD_PICKER_FOOTER_ACTIONS: FooterAction[] = [
+  { key: '[↑/↓]', label: 'Navigate' },
+  { key: '[Enter]', label: 'Apply' },
+  { key: '[Esc]', label: 'Back' }
+];
+
+export const WIZARD_FOOTER_ACTIONS: FooterAction[] = WIZARD_HUB_FOOTER_ACTIONS;
 
 export const FOOTER_ACTIONS = WIDGET_FOOTER_ACTIONS;
 
