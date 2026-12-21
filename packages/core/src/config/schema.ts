@@ -42,7 +42,8 @@ export const SLINE_CONFIG_SCHEMA = {
       properties: {
         labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
         meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
-        meterWidth: { type: 'integer', minimum: 1 }
+        meterWidth: { type: 'integer', minimum: 1 },
+        showPercentage: { type: 'boolean' }
       }
     },
     wrapping: {
@@ -123,7 +124,8 @@ export const SLINE_CONFIG_SCHEMA = {
             properties: {
               labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
               meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
-              meterWidth: { type: 'integer', minimum: 1 }
+              meterWidth: { type: 'integer', minimum: 1 },
+              showPercentage: { type: 'boolean' }
             }
           },
           separatorAfter: {
@@ -163,7 +165,8 @@ export const SLINE_CONFIG_SCHEMA = {
             properties: {
               labels: { type: 'string', enum: ['compact', 'verbose', 'none'] },
               meter: { type: 'string', enum: ['bar', 'dots', 'text'] },
-              meterWidth: { type: 'integer', minimum: 1 }
+              meterWidth: { type: 'integer', minimum: 1 },
+              showPercentage: { type: 'boolean' }
             }
           },
           widgets: {

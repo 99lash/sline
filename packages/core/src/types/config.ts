@@ -46,6 +46,7 @@ export interface StyleConfig {
   labels?: 'compact' | 'verbose' | 'none';
   meter?: 'bar' | 'dots' | 'text';
   meterWidth?: number;
+  showPercentage?: boolean;
 }
 
 export interface BaseWidgetConfig {

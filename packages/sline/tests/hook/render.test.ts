@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { renderHook, renderStatuslineSync } from '../../src/hook/render.js';
 import { writeQuotaCache } from '../../src/hook/cache.js';
-import { getDefaultConfig, applyPreset } from '@sline/core';
+import { getDefaultConfig, applyPreset, stripAnsi } from '@sline/core';
 
 describe('Hook Runtime: render engine', () => {
   let tempDir: string;
@@ -59,9 +59,10 @@ describe('Hook Runtime: render engine', () => {
     );
 
     const output = await renderHook(meta);
-    expect(output).toContain('Gemini 3.5 Flash (High)');
-    expect(output).toContain('hourly');
-    expect(output).toContain('█████████░');
+    const cleanOutput = stripAnsi(output);
+    expect(cleanOutput).toContain('Gemini 3.5 Flash (High)');
+    expect(cleanOutput).toContain('hourly');
+    expect(cleanOutput).toContain('█████████░ 85%');
   });
 
   it('handles multi-line smart wrapping for constrained terminal width', async () => {
@@ -159,11 +160,12 @@ describe('Hook Runtime: render engine', () => {
     };
 
     const output = await renderHook(liveMeta);
+    const cleanOutput = stripAnsi(output);
 
-    // Statusline must render real quota (37.59% -> 4/10 bar blocks), not stale 99% (10/10 blocks)
-    expect(output).toContain('Gemini 3.7 Flash (High)');
-    expect(output).toContain('████░░░░░░');
-    expect(output).not.toContain('██████████');
+    // Statusline must render real quota (37.59% -> 4/10 bar blocks + 38%), not stale 99% (10/10 blocks)
+    expect(cleanOutput).toContain('Gemini 3.7 Flash (High)');
+    expect(cleanOutput).toContain('████░░░░░░ 38%');
+    expect(cleanOutput).not.toContain('██████████');
 
     // Disk cache must be updated with real email and real quota
     const updatedCacheContent = JSON.parse(fs.readFileSync(process.env.SLINE_QUOTA_CACHE_PATH!, 'utf8'));

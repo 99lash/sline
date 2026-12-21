@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { formatMeter } from '../src/formatters/meters.js';
+import { formatMeter, resolveWidgetStyle } from '../src/formatters/meters.js';
+import { stripAnsi } from '../src/formatters/cjk-width.js';
+import { hexToAnsiFg } from '../src/formatters/ansi.js';
+import { ANSI_BOLD } from '../src/themes/grading.js';
 import { modelNameWidget } from '../src/widgets/standard/model.js';
 import { quotaWidget, quotaWeeklyWidget } from '../src/widgets/standard/quota.js';
 import { contextUsedWidget } from '../src/widgets/standard/context.js';
@@ -50,26 +53,41 @@ describe('Meter Formatters & Style Subsystem', () => {
   });
 
   describe('formatMeter', () => {
-    it('renders 100% bar with 10 filled blocks', () => {
+    it('renders 100% bar with 10 filled blocks and visible percentage by default', () => {
       const result = formatMeter(100, { style: 'bar', width: 10 });
-      expect(result).toBe('██████████');
-      expect(result.length).toBe(10);
+      expect(result).toBe('██████████ 100%');
+      expect(stripAnsi(result)).toBe(result);
     });
 
-    it('renders 50% bar with 5 filled blocks and 5 empty characters', () => {
+    it('renders 50% bar with 5 filled blocks, 5 empty characters, and percentage by default', () => {
       const defaultEmpty = formatMeter(50, { style: 'bar', width: 10 });
-      // Accepts '░' or '·' for empty blocks
-      expect(defaultEmpty).toMatch(/^█{5}[░·]{5}$/);
-      expect(defaultEmpty).toBe('█████░░░░░');
+      expect(defaultEmpty).toBe('█████░░░░░ 50%');
 
       const dotEmpty = formatMeter(50, { style: 'bar', width: 10, emptyChar: '·' });
-      expect(dotEmpty).toBe('█████·····');
+      expect(dotEmpty).toBe('█████····· 50%');
     });
 
-    it('renders 80% dots with 8 filled and 2 empty dots', () => {
+    it('renders 80% dots with 8 filled, 2 empty dots, and percentage by default', () => {
       const result = formatMeter(80, { style: 'dots', width: 10 });
-      expect(result).toBe('●●●●●●●●○○');
-      expect(result.length).toBe(10);
+      expect(result).toBe('●●●●●●●●○○ 80%');
+    });
+
+    it('formats decimal precision on bar, dots, and text styles', () => {
+      expect(formatMeter(4.8, { style: 'bar', width: 10, precision: 1 })).toBe('░░░░░░░░░░ 4.8%');
+      expect(formatMeter(50, { style: 'bar', width: 10, precision: 1 })).toBe('█████░░░░░ 50.0%');
+      expect(formatMeter(0, { style: 'dots', width: 10, precision: 1 })).toBe('○○○○○○○○○○ 0.0%');
+      expect(formatMeter(50, { style: 'text', precision: 1 })).toBe('50.0%');
+      expect(formatMeter(4.8, { style: 'text', precision: -3 })).toBe('5%');
+      expect(formatMeter(4.8, { style: 'bar', width: 10, precision: Number.NaN })).toBe('░░░░░░░░░░ 5%');
+    });
+
+    it('supports showPercentage: false opt-out for bar and dots', () => {
+      expect(formatMeter(100, { style: 'bar', width: 10, showPercentage: false })).toBe('██████████');
+      expect(formatMeter(50, { style: 'bar', width: 10, showPercentage: false })).toBe('█████░░░░░');
+      expect(formatMeter(80, { style: 'dots', width: 10, showPercentage: false })).toBe('●●●●●●●●○○');
+      expect(formatMeter(0, { style: 'dots', width: 10, showPercentage: false })).toBe('○○○○○○○○○○');
+      // Text style always outputs percentage
+      expect(formatMeter(80, { style: 'text', showPercentage: false })).toBe('80%');
     });
 
     it('renders text style with percentage string', () => {
@@ -80,23 +98,23 @@ describe('Meter Formatters & Style Subsystem', () => {
 
     it('handles boundary conditions: 0%, 100%, and clamped bounds (<0, >100)', () => {
       // 0%
-      expect(formatMeter(0, { style: 'bar', width: 10 })).toMatch(/^[░·]{10}$/);
-      expect(formatMeter(0, { style: 'dots', width: 10 })).toBe('○○○○○○○○○○');
+      expect(formatMeter(0, { style: 'bar', width: 10 })).toBe('░░░░░░░░░░ 0%');
+      expect(formatMeter(0, { style: 'dots', width: 10 })).toBe('○○○○○○○○○○ 0%');
       expect(formatMeter(0, { style: 'text' })).toBe('0%');
 
       // 100%
-      expect(formatMeter(100, { style: 'bar', width: 10 })).toBe('██████████');
-      expect(formatMeter(100, { style: 'dots', width: 10 })).toBe('●●●●●●●●●●');
+      expect(formatMeter(100, { style: 'bar', width: 10 })).toBe('██████████ 100%');
+      expect(formatMeter(100, { style: 'dots', width: 10 })).toBe('●●●●●●●●●● 100%');
       expect(formatMeter(100, { style: 'text' })).toBe('100%');
 
       // Clamped < 0
-      expect(formatMeter(-25, { style: 'bar', width: 10 })).toMatch(/^[░·]{10}$/);
-      expect(formatMeter(-10, { style: 'dots', width: 10 })).toBe('○○○○○○○○○○');
+      expect(formatMeter(-25, { style: 'bar', width: 10 })).toBe('░░░░░░░░░░ 0%');
+      expect(formatMeter(-10, { style: 'dots', width: 10 })).toBe('○○○○○○○○○○ 0%');
       expect(formatMeter(-50, { style: 'text' })).toBe('0%');
 
       // Clamped > 100
-      expect(formatMeter(150, { style: 'bar', width: 10 })).toBe('██████████');
-      expect(formatMeter(200, { style: 'dots', width: 10 })).toBe('●●●●●●●●●●');
+      expect(formatMeter(150, { style: 'bar', width: 10 })).toBe('██████████ 100%');
+      expect(formatMeter(200, { style: 'dots', width: 10 })).toBe('●●●●●●●●●● 100%');
       expect(formatMeter(125, { style: 'text' })).toBe('100%');
     });
   });
@@ -117,70 +135,132 @@ describe('Meter Formatters & Style Subsystem', () => {
       expect(verboseRes.value).toBe('Claude 3.7 Sonnet');
     });
 
-    it('context-used: in compact mode renders with "ctx" and meter', () => {
+    it('context-used: in compact mode renders with "ctx" and meter with percentage', () => {
       // Text meter
       const compactTextCtx = createTestContext({
         style: { labels: 'compact', meter: 'text' }
       });
       const textRes = contextUsedWidget.render(compactTextCtx);
-      expect(textRes.rawText).toContain('ctx');
+      expect(textRes.rawText).toBe('ctx 50.0%');
       expect(textRes.label).toBe('ctx');
       expect(textRes.value).toBe('50.0%');
+      expect(stripAnsi(textRes.formattedText)).toBe(textRes.rawText);
 
       // Bar meter
       const compactBarCtx = createTestContext({
         style: { labels: 'compact', meter: 'bar', meterWidth: 10 }
       });
       const barRes = contextUsedWidget.render(compactBarCtx);
-      expect(barRes.rawText).toContain('ctx');
-      expect(barRes.rawText).toMatch(/█{5}[░·]{5}/);
-      expect(barRes.value).toMatch(/█{5}[░·]{5}/);
+      expect(barRes.rawText).toBe('ctx █████░░░░░ 50.0%');
+      expect(barRes.value).toBe('█████░░░░░ 50.0%');
+      expect(stripAnsi(barRes.formattedText)).toBe(barRes.rawText);
 
       // Dots meter
       const compactDotsCtx = createTestContext({
         style: { labels: 'compact', meter: 'dots', meterWidth: 10 }
       });
       const dotsRes = contextUsedWidget.render(compactDotsCtx);
-      expect(dotsRes.rawText).toContain('ctx');
-      expect(dotsRes.value).toBe('●●●●●○○○○○');
+      expect(dotsRes.rawText).toBe('ctx ●●●●●○○○○○ 50.0%');
+      expect(dotsRes.value).toBe('●●●●●○○○○○ 50.0%');
+      expect(stripAnsi(dotsRes.formattedText)).toBe(dotsRes.rawText);
 
       // Verbose mode
       const verboseCtx = createTestContext({ style: { labels: 'verbose' } });
       const verboseRes = contextUsedWidget.render(verboseCtx);
       expect(verboseRes.rawText).toContain('Context Used:');
       expect(verboseRes.label).toBe('Context Used:');
+      expect(stripAnsi(verboseRes.formattedText)).toBe(verboseRes.rawText);
     });
 
-    it('quota & quota-weekly: in compact mode renders with "hourly" / "weekly" and meter', () => {
+    it('quota & quota-weekly: in compact mode renders with "hourly" / "weekly" and meter with percentage', () => {
       // Hourly Quota in compact mode
       const compactQuotaCtx = createTestContext({
         style: { labels: 'compact', meter: 'bar', meterWidth: 10 }
       });
       const hourlyRes = quotaWidget.render(compactQuotaCtx);
-      expect(hourlyRes.rawText).toContain('hourly');
+      expect(hourlyRes.rawText).toBe('hourly ████████░░ 80%');
       expect(hourlyRes.label).toBe('hourly');
-      expect(hourlyRes.value).toMatch(/█{8}[░·]{2}/);
+      expect(hourlyRes.value).toBe('████████░░ 80%');
+      expect(stripAnsi(hourlyRes.formattedText)).toBe(hourlyRes.rawText);
 
       // Hourly Quota in verbose mode
       const verboseQuotaCtx = createTestContext({ style: { labels: 'verbose' } });
       const verboseHourlyRes = quotaWidget.render(verboseQuotaCtx);
       expect(verboseHourlyRes.rawText).toContain('Hourly Available:');
       expect(verboseHourlyRes.label).toBe('Hourly Available:');
+      expect(stripAnsi(verboseHourlyRes.formattedText)).toBe(verboseHourlyRes.rawText);
 
       // Weekly Quota in compact mode
       const compactWeeklyCtx = createTestContext({
         style: { labels: 'compact', meter: 'dots', meterWidth: 10 }
       });
       const weeklyRes = quotaWeeklyWidget.render(compactWeeklyCtx);
-      expect(weeklyRes.rawText).toContain('weekly');
+      expect(weeklyRes.rawText).toBe('weekly ●●●●●●○○○○ 60%');
       expect(weeklyRes.label).toBe('weekly');
-      expect(weeklyRes.value).toBe('●●●●●●○○○○');
+      expect(weeklyRes.value).toBe('●●●●●●○○○○ 60%');
+      expect(stripAnsi(weeklyRes.formattedText)).toBe(weeklyRes.rawText);
 
       // Weekly Quota in verbose mode
       const verboseWeeklyCtx = createTestContext({ style: { labels: 'verbose' } });
       const verboseWeeklyRes = quotaWeeklyWidget.render(verboseWeeklyCtx);
       expect(verboseWeeklyRes.rawText).toContain('Weekly Available:');
       expect(verboseWeeklyRes.label).toBe('Weekly Available:');
+      expect(stripAnsi(verboseWeeklyRes.formattedText)).toBe(verboseWeeklyRes.rawText);
+    });
+
+    it('preserves stripAnsi(formattedText) === rawText and ANSI contrast across all meter styles, label modes, and showPercentage flags', () => {
+      const labelColor = hexToAnsiFg(THEME_ANTIGRAVITY_NEON.palette.label);
+      const meters: Array<'bar' | 'dots' | 'text'> = ['bar', 'dots', 'text'];
+      const labels: Array<'compact' | 'verbose' | 'none'> = ['compact', 'verbose', 'none'];
+      const showPercentages = [true, false];
+      const percentages = [0, 4.8, 50, 80, 100];
+
+      for (const meter of meters) {
+        for (const labelMode of labels) {
+          for (const showPercentage of showPercentages) {
+            for (const pct of percentages) {
+              const ctx = createTestContext({
+                style: { labels: labelMode, meter, meterWidth: 10, showPercentage },
+                meta: {
+                  model: { display_name: 'Claude 3.7 Sonnet' },
+                  context_window: {
+                    total_input_tokens: pct * 1000,
+                    context_window_size: 100000,
+                    used_percentage: pct
+                  }
+                },
+                quota: {
+                  availablePercentage: pct,
+                  weeklyPercentageGemini: pct
+                }
+              });
+
+              for (const widget of [quotaWidget, quotaWeeklyWidget, contextUsedWidget]) {
+                const res = widget.render(ctx);
+                expect(stripAnsi(res.formattedText)).toBe(res.rawText);
+
+                if (meter !== 'text' && pct > 0 && pct < 100) {
+                  // Empty track rendered in muted labelColor; filled track & percentage in bold tier color
+                  const emptyGlyph = meter === 'dots' ? '○' : '░';
+                  const filledGlyph = meter === 'dots' ? '●' : '█';
+                  if (res.value.includes(emptyGlyph)) {
+                    expect(res.formattedText).toContain(`${labelColor}${emptyGlyph}`);
+                  }
+                  if (res.value.includes(filledGlyph)) {
+                    expect(res.formattedText).toContain(`${ANSI_BOLD}${filledGlyph}`);
+                  }
+                }
+                if (showPercentage && meter !== 'text') {
+                  expect(res.value).toContain('%');
+                }
+                if (!showPercentage && meter !== 'text') {
+                  expect(res.value).not.toContain('%');
+                }
+              }
+            }
+          }
+        }
+      }
     });
 
     it('agent-state & git-branch: in compact mode omit redundant labels', () => {
@@ -254,9 +334,9 @@ describe('Meter Formatters & Style Subsystem', () => {
       expect(tasksVerboseRes.rawText).toBe('BG: 3');
     });
 
-    it('resolves widget-level style override over context-level style', () => {
+    it('resolves widget-level style override over context-level style including showPercentage', () => {
       const ctx = createTestContext({
-        style: { labels: 'verbose', meter: 'text' },
+        style: { labels: 'verbose', meter: 'text', showPercentage: true },
         widgetConfig: {
           id: 'model-name',
           enabled: true,
@@ -266,6 +346,38 @@ describe('Meter Formatters & Style Subsystem', () => {
       const res = modelNameWidget.render(ctx);
       expect(res.rawText).toBe('Claude 3.7 Sonnet');
       expect(res.label).toBe('');
+
+      // Widget-level showPercentage: false overrides context-level showPercentage: true
+      const hidePctCtx = createTestContext({
+        style: { labels: 'compact', meter: 'bar', meterWidth: 10, showPercentage: true },
+        widgetConfig: {
+          id: 'quota',
+          enabled: true,
+          style: { showPercentage: false }
+        }
+      });
+      expect(resolveWidgetStyle(hidePctCtx).showPercentage).toBe(false);
+      const hiddenRes = quotaWidget.render(hidePctCtx);
+      expect(hiddenRes.value).toBe('████████░░');
+      expect(hiddenRes.rawText).toBe('hourly ████████░░');
+      expect(stripAnsi(hiddenRes.formattedText)).toBe(hiddenRes.rawText);
+
+      // Widget-level showPercentage: true overrides context-level showPercentage: false
+      const showPctCtx = createTestContext({
+        style: { labels: 'compact', meter: 'dots', meterWidth: 10, showPercentage: false },
+        widgetConfig: {
+          id: 'quota-weekly',
+          enabled: true,
+          style: { showPercentage: true }
+        }
+      });
+      expect(resolveWidgetStyle(showPctCtx).showPercentage).toBe(true);
+      const shownRes = quotaWeeklyWidget.render(showPctCtx);
+      expect(shownRes.value).toBe('●●●●●●○○○○ 60%');
+      expect(stripAnsi(shownRes.formattedText)).toBe(shownRes.rawText);
+
+      // Default when unspecified is true
+      expect(resolveWidgetStyle(createTestContext()).showPercentage).toBe(true);
     });
   });
 });
