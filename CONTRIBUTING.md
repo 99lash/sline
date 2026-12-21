@@ -112,12 +112,36 @@ The repository is modularized to support isolated extension without requiring de
 
 | Command | Action | Purpose |
 |---|---|---|
-| `pnpm dev:tui` | Starts TUI in mock mode | Preview interactive dashboard components |
+| `pnpm build` | Builds all workspace packages | Compiles `packages/*` `dist/` outputs only (does not touch global config or hooks) |
+| `pnpm dev:tui` | Starts worktree-isolated TUI | Runs `packages/sline/dist/index.js dashboard` with `SLINE_CONFIG_PATH=./.sline-dev/config.json` |
+| `pnpm dev:hook` | Links worktree-local `agy` hook | Writes `./.sline-dev/hook.mjs` and updates `./.gemini/settings.json` for local `agy` preview |
 | `pnpm test:render` | Runs hook simulator | Test ANSI rendering against mock JSON payloads |
 | `pnpm typecheck` | `tsc --noEmit` | Check TypeScript types across packages |
 | `pnpm lint` | Linter check | Verify code formatting and linting rules |
 | `pnpm test` | Vitest runner | Run test suites |
 | `pnpm dev:site` | Astro docs server | Local documentation site preview |
+
+### Isolated Worktree & Local Development
+
+When testing a feature branch or git worktree, do **not** run global `sline` or `sline init`, because both read and write your live `~/.config/sline/config.json` (and `sline init` overwrites `~/.gemini/antigravity-cli/hooks/sline-render.mjs`).
+
+Instead, run from inside your clone or worktree directory:
+
+```bash
+# 1. Build this worktree's dist/ only
+pnpm build
+
+# 2. Launch the TUI isolated to ./.sline-dev/config.json
+pnpm dev:tui
+
+# 3. (Optional) Preview the real agy footer for this worktree
+pnpm dev:hook
+agy
+```
+
+- `pnpm dev:tui` saves changes only to `./.sline-dev/config.json`, leaving `~/.config/sline/config.json` untouched.
+- `pnpm dev:hook` generates `./.sline-dev/hook.mjs` and updates `statusLine` in `./.gemini/settings.json` (preserving any existing keys). Opening `agy` inside that directory renders this branch's build and `./.sline-dev/config.json`; opening `agy` anywhere else keeps using your stable global setup. The first time `agy` sees a new worktree hook path, it may prompt once to trust it.
+- Both `.sline-dev/` and `.gemini/` are gitignored, so deleting a worktree cleans up all local dev state automatically.
 
 ---
 
