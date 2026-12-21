@@ -3,7 +3,7 @@ import type { ModelQuotaSnapshot, QuotaCacheData, WeeklyQuotaSnapshot, AgenticSe
 import { resolveFallbackModel } from './model.js';
 import { ANSI_BOLD, ANSI_RESET, getPercentageColor, getPercentageColorHex } from '../../themes/grading.js';
 import { hexToAnsiFg } from '../../formatters/ansi.js';
-import { formatMeter, resolveWidgetStyle } from '../../formatters/meters.js';
+import { formatMeter, formatStyledMeter, resolveWidgetStyle } from '../../formatters/meters.js';
 import { formatResetTime } from '../../formatters/time.js';
 
 export function normalizeModelName(name: string): string {
@@ -220,7 +220,12 @@ export const quotaWidget: WidgetDefinition = {
     const pct = typeof context.quota?.availablePercentage === 'number'
       ? context.quota.availablePercentage
       : quotaInfo.remaining_percentage;
-    const value = formatMeter(pct, { style: style.meter, width: style.meterWidth });
+    const meterOptions = {
+      style: style.meter,
+      width: style.meterWidth,
+      showPercentage: style.showPercentage,
+    };
+    const value = formatMeter(pct, meterOptions);
 
     let label = '';
     if (style.labels === 'compact') {
@@ -232,11 +237,12 @@ export const quotaWidget: WidgetDefinition = {
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getPercentageColor(pct, context.theme);
     const colorHex = getPercentageColorHex(pct, context.theme.palette);
+    const formattedValue = formatStyledMeter(pct, meterOptions, `${color}${ANSI_BOLD}`, labelColor, ANSI_RESET);
 
     const rawText = label ? `${label} ${value}` : value;
     const formattedText = label
-      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
-      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+      ? `${labelColor}${label}${ANSI_RESET} ${formattedValue}`
+      : formattedValue;
 
     return {
       id: 'quota',
@@ -302,7 +308,12 @@ export const quotaWeeklyWidget: WidgetDefinition = {
     const pct = typeof context.quota?.weeklyPercentageGemini === 'number'
       ? context.quota.weeklyPercentageGemini
       : weeklyInfo.remaining_percentage;
-    const value = formatMeter(pct, { style: style.meter, width: style.meterWidth });
+    const meterOptions = {
+      style: style.meter,
+      width: style.meterWidth,
+      showPercentage: style.showPercentage,
+    };
+    const value = formatMeter(pct, meterOptions);
 
     let label = '';
     if (style.labels === 'compact') {
@@ -314,11 +325,12 @@ export const quotaWeeklyWidget: WidgetDefinition = {
     const labelColor = hexToAnsiFg(context.theme.palette.label);
     const color = getPercentageColor(pct, context.theme);
     const colorHex = getPercentageColorHex(pct, context.theme.palette);
+    const formattedValue = formatStyledMeter(pct, meterOptions, `${color}${ANSI_BOLD}`, labelColor, ANSI_RESET);
 
     const rawText = label ? `${label} ${value}` : value;
     const formattedText = label
-      ? `${labelColor}${label}${ANSI_RESET} ${color}${ANSI_BOLD}${value}${ANSI_RESET}`
-      : `${color}${ANSI_BOLD}${value}${ANSI_RESET}`;
+      ? `${labelColor}${label}${ANSI_RESET} ${formattedValue}`
+      : formattedValue;
 
     return {
       id: 'quota-weekly',

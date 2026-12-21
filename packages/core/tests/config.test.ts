@@ -5,6 +5,7 @@ import os from 'node:os';
 import {
   DEFAULT_CONFIG,
   DEFAULT_SCHEMA_URL,
+  SLINE_CONFIG_SCHEMA,
   validateConfig,
   sanitizeConfig,
   loadConfig,
@@ -115,14 +116,38 @@ describe('configuration subsystem', () => {
   it('preserves valid style and sanitizes invalid style fields on config root', () => {
     const valid = sanitizeConfig({
       ...DEFAULT_CONFIG,
-      style: { labels: 'verbose', meter: 'dots', meterWidth: 8 }
+      style: { labels: 'verbose', meter: 'dots', meterWidth: 8, showPercentage: false }
     });
-    expect(valid.style).toEqual({ labels: 'verbose', meter: 'dots', meterWidth: 8 });
+    expect(valid.style).toEqual({ labels: 'verbose', meter: 'dots', meterWidth: 8, showPercentage: false });
 
     const invalid = sanitizeConfig({
       ...DEFAULT_CONFIG,
-      style: { labels: 'bogus', meter: 'invalid', meterWidth: -5 }
+      style: { labels: 'bogus', meter: 'invalid', meterWidth: -5, showPercentage: 'yes' }
     });
     expect(invalid.style).toEqual({ labels: 'compact', meter: 'bar' });
+  });
+
+  it('sanitizes showPercentage on presets and widget configs and exposes it in schema', () => {
+    const sanitized = sanitizeConfig({
+      ...DEFAULT_CONFIG,
+      widgets: [
+        { id: 'quota', enabled: true, style: { showPercentage: false } },
+        { id: 'context-used', enabled: true, style: { showPercentage: 'nope' as unknown as boolean } }
+      ],
+      presets: {
+        custom: {
+          style: { labels: 'compact', meter: 'dots', showPercentage: false },
+          widgets: ['quota']
+        }
+      }
+    });
+
+    expect(sanitized.widgets[0]?.style).toEqual({ showPercentage: false });
+    expect(sanitized.widgets[1]?.style).toBeUndefined();
+    expect(sanitized.presets.custom?.style).toEqual({ labels: 'compact', meter: 'dots', showPercentage: false });
+
+    expect(SLINE_CONFIG_SCHEMA.properties.style.properties.showPercentage).toEqual({ type: 'boolean' });
+    expect(SLINE_CONFIG_SCHEMA.properties.widgets.items.properties.style.properties.showPercentage).toEqual({ type: 'boolean' });
+    expect(SLINE_CONFIG_SCHEMA.properties.presets.additionalProperties.properties.style.properties.showPercentage).toEqual({ type: 'boolean' });
   });
 });
