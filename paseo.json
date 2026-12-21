@@ -9,6 +9,9 @@
     "preview-tui": {
       "command": "pnpm build && pnpm dev:tui"
     },
+    "preview-agy": {
+      "command": "pnpm build && pnpm dev:agy"
+    },
     "preview-hook": {
       "command": "pnpm build && pnpm dev:hook"
     },
