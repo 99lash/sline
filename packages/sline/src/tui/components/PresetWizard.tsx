@@ -412,7 +412,15 @@ export const PresetWizard: React.FC<PresetWizardProps> = ({
       ...(initialPreset?.wrapping ? { wrapping: initialPreset.wrapping } : {}),
       language: targetLang,
       widgets: enabledWidgets,
-      style: STYLE_CHOICES[targetStyleIdx]?.style || { labels: 'compact', meter: 'bar' },
+      style: {
+        ...(initialPreset?.style?.meterWidth !== undefined
+          ? { meterWidth: initialPreset.style.meterWidth }
+          : {}),
+        ...(initialPreset?.style?.showPercentage !== undefined
+          ? { showPercentage: initialPreset.style.showPercentage }
+          : {}),
+        ...(STYLE_CHOICES[targetStyleIdx]?.style || { labels: 'compact', meter: 'bar' })
+      },
       separator: (separatorKeys[targetSepIdx] || 'pipe') as SeparatorType,
       theme: themeKeys[targetThemeIdx] || 'antigravity-neon'
     };
@@ -556,7 +564,15 @@ export const PresetWizard: React.FC<PresetWizardProps> = ({
           ...(initialPreset?.wrapping ? { wrapping: initialPreset.wrapping } : {}),
           language,
           widgets: enabledList,
-          style: STYLE_CHOICES[styleIndex]?.style || { labels: 'compact', meter: 'bar' },
+          style: {
+            ...(initialPreset?.style?.meterWidth !== undefined
+              ? { meterWidth: initialPreset.style.meterWidth }
+              : {}),
+            ...(initialPreset?.style?.showPercentage !== undefined
+              ? { showPercentage: initialPreset.style.showPercentage }
+              : {}),
+            ...(STYLE_CHOICES[styleIndex]?.style || { labels: 'compact', meter: 'bar' })
+          },
           separator: (separatorKeys[separatorIndex] || 'pipe') as SeparatorType,
           theme: themeKeys[themeIndex] || 'antigravity-neon'
         };
