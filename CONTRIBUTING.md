@@ -139,9 +139,22 @@ pnpm dev:hook
 agy
 ```
 
-- `pnpm dev:tui` saves changes only to `./.sline-dev/config.json`, leaving `~/.config/sline/config.json` untouched.
+- `pnpm dev:tui` isolates **both** config and hook sync by setting `SLINE_CONFIG_PATH=./.sline-dev/config.json`, `SLINE_HOME_DIR=./.sline-dev/home`, and `SLINE_WORKSPACE_DIR=./.sline-dev/workspace`. Pressing `[S]` or saving a preset inside `pnpm dev:tui` never touches `~/.config/sline/config.json`, `~/.gemini/antigravity-cli/hooks/*`, `~/.gemini/settings.json`, or `./.gemini/settings.json`.
 - `pnpm dev:hook` generates `./.sline-dev/hook.mjs` and updates `statusLine` in `./.gemini/settings.json` (preserving any existing keys). Opening `agy` inside that directory renders this branch's build and `./.sline-dev/config.json`; opening `agy` anywhere else keeps using your stable global setup. The first time `agy` sees a new worktree hook path, it may prompt once to trust it.
+- `pnpm test` automatically loads `tests/vitest-setup.ts`, which redirects `SLINE_CONFIG_PATH`, `SLINE_HOME_DIR`, `SLINE_WORKSPACE_DIR`, and `SLINE_CACHE_DIR` into a temporary sandbox directory under `os.tmpdir()` so test runs can never touch your real user setup.
 - Both `.sline-dev/` and `.gemini/` are gitignored, so deleting a worktree cleans up all local dev state automatically.
+
+#### How Config & Hook Isolation Works (Environment Variables)
+
+There is no hidden magic — `sline` reads five environment variables before falling back to your home directory (`~`):
+
+| Variable | Stable User Default | Isolated Dev / Test Target | What It Controls |
+|---|---|---|---|
+| `SLINE_CONFIG_PATH` | `~/.config/sline/config.json` | `./.sline-dev/config.json` (or `tmpdir`) | Active widgets, theme, preset, separator, style, language |
+| `SLINE_HOME_DIR` | `~` (`os.homedir()`) | `./.sline-dev/home` (or `tmpdir`) | Hook deployment (`~/.gemini/antigravity-cli/hooks/*`), global settings, and `trusted_hooks.json` |
+| `SLINE_WORKSPACE_DIR` | `process.cwd()` | `./.sline-dev/workspace` (or `tmpdir`) | Tier-3 project `.gemini/settings.json` written on Save |
+| `SLINE_CACHE_DIR` | `~/.gemini/tmp` | `tmpdir` (in tests) | Context/account/quota cache files |
+| `SLINE_QUOTA_CACHE_PATH` | `<SLINE_CACHE_DIR>/real_quota_cache.json` | Optional per-test override | Explicit quota cache JSON path |
 
 ---
 

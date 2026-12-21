@@ -14,6 +14,8 @@ export function getDevPaths(rootDir = process.cwd()) {
     rootDir: resolvedRoot,
     devDir,
     configPath: path.join(devDir, 'config.json'),
+    homeDir: path.join(devDir, 'home'),
+    workspaceDir: path.join(devDir, 'workspace'),
     hookPath: path.join(devDir, 'hook.mjs'),
     geminiDir,
     geminiSettingsPath: path.join(geminiDir, 'settings.json'),
@@ -94,13 +96,17 @@ export function runDevTui(rootDir = process.cwd(), spawnFn = spawnSync) {
   const paths = getDevPaths(rootDir);
   assertBuiltArtifact(paths.cliEntryPath);
   fs.mkdirSync(paths.devDir, { recursive: true });
+  fs.mkdirSync(paths.homeDir, { recursive: true });
+  fs.mkdirSync(paths.workspaceDir, { recursive: true });
 
   const result = spawnFn(process.execPath, [paths.cliEntryPath, 'dashboard'], {
     cwd: paths.rootDir,
     stdio: 'inherit',
     env: {
       ...process.env,
-      SLINE_CONFIG_PATH: paths.configPath
+      SLINE_CONFIG_PATH: paths.configPath,
+      SLINE_HOME_DIR: paths.homeDir,
+      SLINE_WORKSPACE_DIR: paths.workspaceDir
     }
   });
 
