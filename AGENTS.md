@@ -17,4 +17,4 @@ Developers using `sline` locally rely on `~/.config/sline/config.json` and `~/.g
    ```bash
    pnpm build && pnpm typecheck && pnpm lint && pnpm test
    ```
-3. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution paths and developer scripts.
+3. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution paths and developer scripts, and [docs/DEV_ISOLATION.md](docs/DEV_ISOLATION.md) for the full Stable User vs. Dev isolation reference.

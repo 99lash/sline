@@ -146,6 +146,8 @@ agy
 
 #### How Config & Hook Isolation Works (Environment Variables)
 
+See [docs/DEV_ISOLATION.md](docs/DEV_ISOLATION.md) for the complete side-by-side lookup table comparing **Stable User** vs. **Dev TUI** vs. **Dev Hook** vs. **Tests**, plus troubleshooting tips.
+
 There is no hidden magic — `sline` reads five environment variables before falling back to your home directory (`~`):
 
 | Variable | Stable User Default | Isolated Dev / Test Target | What It Controls |
