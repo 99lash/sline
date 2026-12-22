@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import type { QuotaCacheData } from '@sline/core';
+import type { QuotaCacheData, OrchestratorConfig } from '@sline/core';
 import { stripBom } from './stdin.js';
 
 export const DEFAULT_CACHE_DIR = path.join(os.homedir(), '.gemini', 'tmp');
@@ -16,6 +16,36 @@ export function getQuotaCachePath(customPath?: string): string {
   if (process.env.SLINE_CACHE_PATH) return path.resolve(process.env.SLINE_CACHE_PATH);
   if (process.env.SLINE_CACHE_DIR) return path.join(process.env.SLINE_CACHE_DIR, DEFAULT_QUOTA_CACHE_FILE);
   return path.join(DEFAULT_CACHE_DIR, DEFAULT_QUOTA_CACHE_FILE);
+}
+
+/**
+ * Reads orchestrator { planner, executor } configuration from Antigravity CLI settings.json.
+ * Respects SLINE_HOME_DIR so tests/dev remain sandboxed; swallows all errors.
+ */
+export function readAgyOrchestratorConfig(homeDir?: string): OrchestratorConfig | undefined {
+  const baseHome = homeDir || process.env.SLINE_HOME_DIR || os.homedir();
+  const settingsPath = path.join(baseHome, '.gemini', 'antigravity-cli', 'settings.json');
+  try {
+    if (!fs.existsSync(settingsPath)) return undefined;
+    const raw = fs.readFileSync(settingsPath, 'utf8');
+    const clean = stripBom(raw.trim());
+    if (!clean) return undefined;
+    const parsed = JSON.parse(clean);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
+    const record = parsed as Record<string, unknown>;
+    const candidate = record.orchestrator;
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return undefined;
+    const orch = candidate as Record<string, unknown>;
+    const planner = typeof orch.planner === 'string' && orch.planner.trim() ? orch.planner : undefined;
+    const executor = typeof orch.executor === 'string' && orch.executor.trim() ? orch.executor : undefined;
+    if (!planner && !executor) return undefined;
+    return {
+      ...(planner ? { planner } : {}),
+      ...(executor ? { executor } : {})
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 /**

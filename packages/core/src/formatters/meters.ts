@@ -22,7 +22,8 @@ function formatPercentageText(clamped: number, precision?: number): string {
     const clampedPrecision = Math.max(0, Math.min(20, Math.floor(precision)));
     return `${clamped.toFixed(clampedPrecision)}%`;
   }
-  return `${Math.round(clamped)}%`;
+  // + 1e-9 avoids IEEE-754 drift (e.g., 0.29 * 100 === 28.999999999999996 -> 29%) while truncating real decimals
+  return `${Math.floor(clamped + 1e-9)}%`;
 }
 
 /**

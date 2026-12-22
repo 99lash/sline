@@ -7,7 +7,7 @@ import { STANDARD_WIDGETS, type WidgetConfig } from '@sline/core';
 
 describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
   describe('orderWidgetsEnabledFirst', () => {
-    it('returns all 26 standard widgets with enabled widgets first when given 3 enabled widgets', () => {
+    it('returns all 29 standard widgets with enabled widgets first when given 3 enabled widgets', () => {
       const activeWidgets: WidgetConfig[] = [
         { id: 'model-name', enabled: true },
         { id: 'quota', enabled: true },
@@ -16,22 +16,22 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
 
       const result = orderWidgetsEnabledFirst(activeWidgets);
 
-      // Must have exactly all 26 canonical standard widgets
-      expect(result).toHaveLength(26);
+      // Must have exactly all 29 canonical standard widgets
+      expect(result).toHaveLength(29);
 
       // First 3 items are the enabled widgets in order, with enabled: true
       expect(result[0]).toMatchObject({ id: 'model-name', enabled: true });
       expect(result[1]).toMatchObject({ id: 'quota', enabled: true });
       expect(result[2]).toMatchObject({ id: 'git-branch', enabled: true });
 
-      // Remaining 23 items must have enabled: false
+      // Remaining 26 items must have enabled: false
       const disabledItems = result.slice(3);
-      expect(disabledItems).toHaveLength(23);
+      expect(disabledItems).toHaveLength(26);
       for (const item of disabledItems) {
         expect(item.enabled).toBe(false);
       }
 
-      // Verify all 26 canonical standard IDs are present and newline aliases are excluded
+      // Verify all 29 canonical standard IDs are present and newline aliases are excluded
       const canonicalIds = [
         'model-name',
         'quota',
@@ -40,6 +40,7 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
         'quota-weekly-countdown',
         'context-used',
         'token-count',
+        'session-cost',
         'git-branch',
         'vcs-dirty',
         'vcs-type',
@@ -54,13 +55,15 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
         'subagents',
         'artifacts',
         'conversation-id',
+        'conversation-title',
         'mode',
+        'vim-mode',
         'account-email',
         'plan-tier',
         'project-path',
         'project-full-path',
       ];
-      expect(canonicalIds).toHaveLength(26);
+      expect(canonicalIds).toHaveLength(29);
 
       const resultIds = result.map(w => w.id);
       for (const id of canonicalIds) {
@@ -79,8 +82,8 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
       ];
 
       const resultWithCustom = orderWidgetsEnabledFirst(withCustom);
-      // 26 standard widgets + 1 custom widget = 27 widgets
-      expect(resultWithCustom).toHaveLength(27);
+      // 29 standard widgets + 1 custom widget = 30 widgets
+      expect(resultWithCustom).toHaveLength(30);
       expect(resultWithCustom[0]).toMatchObject({ id: 'model-name', enabled: true });
       expect(resultWithCustom[1]).toMatchObject({
         id: 'custom-clock',
@@ -97,7 +100,7 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
       ];
 
       const resultDisabledCustom = orderWidgetsEnabledFirst(withDisabledCustom);
-      expect(resultDisabledCustom).toHaveLength(27);
+      expect(resultDisabledCustom).toHaveLength(30);
       expect(resultDisabledCustom[0]).toMatchObject({ id: 'model-name', enabled: true });
       const customItem = resultDisabledCustom.find(w => w.id === 'custom-script');
       expect(customItem).toBeDefined();
@@ -120,13 +123,13 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
       });
     });
 
-    it('handles empty or undefined input gracefully returning 26 disabled standard widgets', () => {
+    it('handles empty or undefined input gracefully returning 29 disabled standard widgets', () => {
       const fromEmpty = orderWidgetsEnabledFirst([]);
-      expect(fromEmpty).toHaveLength(26);
+      expect(fromEmpty).toHaveLength(29);
       expect(fromEmpty.every(w => !w.enabled)).toBe(true);
 
       const fromUndef = orderWidgetsEnabledFirst(undefined as any);
-      expect(fromUndef).toHaveLength(26);
+      expect(fromUndef).toHaveLength(29);
       expect(fromUndef.every(w => !w.enabled)).toBe(true);
     });
   });
@@ -153,7 +156,7 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
       );
       const reordered = orderWidgetsEnabledFirst(toggled);
 
-      expect(reordered).toHaveLength(26);
+      expect(reordered).toHaveLength(29);
       // 'context-used' must be moved to the end of the enabled list (index 3)
       expect(reordered.slice(0, 4).map(w => w.id)).toEqual([
         'model-name',
@@ -163,8 +166,8 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
       ]);
       expect(reordered[3]!.enabled).toBe(true);
 
-      // The remaining 22 widgets must be disabled
-      expect(reordered.slice(4)).toHaveLength(22);
+      // The remaining 25 widgets must be disabled
+      expect(reordered.slice(4)).toHaveLength(25);
       expect(reordered.slice(4).every(w => !w.enabled)).toBe(true);
     });
 
@@ -192,7 +195,7 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
       );
       const reordered = orderWidgetsEnabledFirst(toggled);
 
-      expect(reordered).toHaveLength(26);
+      expect(reordered).toHaveLength(29);
       // Enabled widgets must now be 3: model-name, git-branch, context-used
       expect(reordered.slice(0, 3).map(w => w.id)).toEqual([
         'model-name',
@@ -323,21 +326,21 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
       };
     }
 
-    it('initializes App with all 26 standard widgets and reflects dynamic count', async () => {
+    it('initializes App with all 29 standard widgets and reflects dynamic count', async () => {
       const app = await createTestApp();
       try {
         const widgets = app.getConfig().widgets;
-        expect(widgets).toHaveLength(26);
+        expect(widgets).toHaveLength(29);
         expect(widgets[0]!.id).toBe('model-name');
         expect(widgets[0]!.enabled).toBe(true);
         expect(widgets[1]!.id).toBe('quota');
         expect(widgets[1]!.enabled).toBe(true);
 
         const disabledWidgets = widgets.slice(2);
-        expect(disabledWidgets).toHaveLength(24);
+        expect(disabledWidgets).toHaveLength(27);
         expect(disabledWidgets.every(w => !w.enabled)).toBe(true);
 
-        expect(app.getOutput()).toContain('Active Widgets (2/26)');
+        expect(app.getOutput()).toContain('Active Widgets (2/29)');
       } finally {
         app.cleanup();
       }
@@ -389,13 +392,13 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
 
         // Active widgets should now be 3: model-name, quota, and initialInactiveId
         const widgets = app.getConfig().widgets;
-        expect(widgets).toHaveLength(26);
+        expect(widgets).toHaveLength(29);
         expect(widgets[0]!.id).toBe('model-name');
         expect(widgets[1]!.id).toBe('quota');
         expect(widgets[2]!.id).toBe(initialInactiveId);
         expect(widgets[2]!.enabled).toBe(true);
 
-        expect(app.getOutput()).toContain('Active Widgets (3/26)');
+        expect(app.getOutput()).toContain('Active Widgets (3/29)');
       } finally {
         app.cleanup();
       }
@@ -412,7 +415,7 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
         await app.sendKey(' ');
 
         const widgets = app.getConfig().widgets;
-        expect(widgets).toHaveLength(26);
+        expect(widgets).toHaveLength(29);
         // 'quota' should now be the only active widget at index 0
         expect(widgets[0]!.id).toBe('quota');
         expect(widgets[0]!.enabled).toBe(true);
@@ -422,13 +425,13 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
         expect(modelIdx).toBeGreaterThanOrEqual(1);
         expect(widgets[modelIdx]!.enabled).toBe(false);
 
-        expect(app.getOutput()).toContain('Active Widgets (1/26)');
+        expect(app.getOutput()).toContain('Active Widgets (1/29)');
       } finally {
         app.cleanup();
       }
     });
 
-    it('applies preset with all 26 standard widgets and preset widgets enabled at top', async () => {
+    it('applies preset with all 29 standard widgets and preset widgets enabled at top', async () => {
       const app = await createTestApp();
       try {
         // Open presets modal with 'p'
@@ -439,16 +442,16 @@ describe('TUI Active Widgets Catalog & Enabled-First Ordering', () => {
         await app.sendKey('\r');
 
         const widgets = app.getConfig().widgets;
-        expect(widgets).toHaveLength(26);
+        expect(widgets).toHaveLength(29);
         // Only model-name should be enabled at the top
         expect(widgets[0]!.id).toBe('model-name');
         expect(widgets[0]!.enabled).toBe(true);
 
         const disabledWidgets = widgets.slice(1);
-        expect(disabledWidgets).toHaveLength(25);
+        expect(disabledWidgets).toHaveLength(28);
         expect(disabledWidgets.every(w => !w.enabled)).toBe(true);
 
-        expect(app.getOutput()).toContain('Active Widgets (1/26)');
+        expect(app.getOutput()).toContain('Active Widgets (1/29)');
       } finally {
         app.cleanup();
       }

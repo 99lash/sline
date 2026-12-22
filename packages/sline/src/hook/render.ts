@@ -7,8 +7,14 @@ import {
   getSeparator,
   resolveModelQuota,
   resolveWeeklyQuota,
+  resolveQuotaPools,
+  resolvePoolQuotaEntry,
+  formatMixedQuotaRows,
+  isOrchestratorModel,
   parseMetaQuota,
   type AgenticSessionMeta,
+  type OrchestratorConfig,
+  type QuotaPoolEntry,
   type RenderContext,
   type SlineConfig,
   type WidgetContext,
@@ -21,7 +27,8 @@ import {
   readContextCache,
   writeContextCache,
   readAccountCache,
-  writeAccountCache
+  writeAccountCache,
+  readAgyOrchestratorConfig
 } from './cache.js';
 import { getGitStatus } from './git.js';
 import { getCliMemoryMB } from './memory.js';
@@ -46,6 +53,147 @@ function resolveModelName(meta?: AgenticSessionMeta): string {
     }
   }
   return 'Gemini 3.5 Flash (High)';
+}
+
+const MIXED_QUOTA_WIDGET_IDS = new Set([
+  'quota',
+  'quota-reset-countdown',
+  'quota-weekly',
+  'quota-weekly-countdown'
+]);
+
+function renderMixedRowsIfNeeded(
+  renderContext: RenderContext,
+  config: SlineConfig,
+  lang: WidgetContext['language'],
+  theme: ReturnType<typeof defaultThemeRegistry.getOrDefault>,
+  t: ReturnType<typeof createTranslator>
+): string[] {
+  const entries = renderContext.quota?.entries;
+  if (!entries || entries.length <= 1) return [];
+  const enabledIds = new Set(config.widgets.filter(w => w.enabled).map(w => w.id));
+  const showHourly = enabledIds.has('quota');
+  const showWeekly = enabledIds.has('quota-weekly');
+  if (!showHourly && !showWeekly) return [];
+  const widgetCfg = config.widgets.find(w => w.enabled && w.id === 'quota')
+    ?? config.widgets.find(w => w.enabled && w.id === 'quota-weekly')!;
+  const widgetContext: WidgetContext = {
+    ...renderContext,
+    widgetConfig: widgetCfg,
+    style: config.style ?? config.presets?.[config.activePreset]?.style,
+    language: lang,
+    t,
+    theme
+  };
+  return formatMixedQuotaRows(widgetContext, {
+    showHourly,
+    showWeekly,
+    showReset: enabledIds.has('quota-reset-countdown'),
+    showWeeklyReset: enabledIds.has('quota-weekly-countdown')
+  });
+}
+
+function insertMixedRows(wrappedLines: string[], mixedRows: string[]): string[] {
+  if (mixedRows.length === 0) return wrappedLines;
+  if (wrappedLines.length === 0) return mixedRows;
+  return [wrappedLines[0]!, ...mixedRows, ...wrappedLines.slice(1)];
+}
+
+function buildQuotaSnapshotFields(
+  fallbackModel: string,
+  cache: QuotaCacheData | null,
+  orchestrator?: OrchestratorConfig
+): {
+  availablePercentage: number;
+  resetCountdownHuman?: string;
+  weeklyPercentageGemini?: number;
+  weeklyPercentage3p?: number;
+  weeklyResetCountdownHuman?: string;
+  entries?: QuotaPoolEntry[];
+  weeklyEntries?: QuotaPoolEntry[];
+} {
+  const pools = resolveQuotaPools(fallbackModel, orchestrator);
+  if (pools.length > 1) {
+    const entries: QuotaPoolEntry[] = pools.map(({ pool, label }) => {
+      const snap = resolvePoolQuotaEntry(pool, '5h', cache) || { remaining_percentage: 100, refreshes_in: '' };
+      return {
+        pool,
+        label,
+        remaining_percentage: snap.remaining_percentage,
+        ...(snap.reset_time ? { reset_time: snap.reset_time } : {}),
+        ...(snap.refreshes_in ? { refreshes_in: snap.refreshes_in } : {}),
+        ...(snap.disabled ? { disabled: true } : {}),
+        ...(snap.remaining_amount !== undefined ? { remaining_amount: snap.remaining_amount } : {})
+      };
+    });
+    const weeklyEntries: QuotaPoolEntry[] = pools.map(({ pool, label }) => {
+      const snap = resolvePoolQuotaEntry(pool, 'weekly', cache) || { remaining_percentage: 100, refreshes_in: '' };
+      return {
+        pool,
+        label,
+        remaining_percentage: snap.remaining_percentage,
+        ...(snap.reset_time ? { reset_time: snap.reset_time } : {}),
+        ...(snap.refreshes_in ? { refreshes_in: snap.refreshes_in } : {}),
+        ...(snap.disabled ? { disabled: true } : {}),
+        ...(snap.remaining_amount !== undefined ? { remaining_amount: snap.remaining_amount } : {})
+      };
+    });
+
+    const activeHourly = entries.filter(e => !e.disabled);
+    const activeWeekly = weeklyEntries.filter(e => !e.disabled);
+    const minHourly = activeHourly.length > 0
+      ? activeHourly.reduce((min, e) => (e.remaining_percentage < min.remaining_percentage ? e : min))
+      : entries[0]!;
+    const minWeekly = activeWeekly.length > 0
+      ? activeWeekly.reduce((min, e) => (e.remaining_percentage < min.remaining_percentage ? e : min))
+      : weeklyEntries[0]!;
+
+    return {
+      availablePercentage: minHourly.remaining_percentage,
+      resetCountdownHuman: (minHourly.reset_time ? formatResetTime(minHourly.reset_time) : null) || minHourly.refreshes_in,
+      weeklyPercentageGemini: weeklyEntries.find(e => e.pool === 'gemini')?.remaining_percentage ?? minWeekly.remaining_percentage,
+      weeklyPercentage3p: weeklyEntries.find(e => e.pool === '3p')?.remaining_percentage ?? minWeekly.remaining_percentage,
+      weeklyResetCountdownHuman: (minWeekly.reset_time ? formatResetTime(minWeekly.reset_time) : null) || minWeekly.refreshes_in,
+      entries,
+      weeklyEntries
+    };
+  }
+
+  const quotaInfo = resolveModelQuota(fallbackModel, cache, orchestrator);
+  const weeklyInfo = resolveWeeklyQuota(fallbackModel, cache, orchestrator);
+  const singlePool = pools[0];
+  const entries: QuotaPoolEntry[] | undefined = singlePool
+    ? [{
+        pool: singlePool.pool,
+        label: singlePool.label,
+        remaining_percentage: quotaInfo.remaining_percentage,
+        ...(quotaInfo.reset_time ? { reset_time: quotaInfo.reset_time } : {}),
+        ...(quotaInfo.refreshes_in ? { refreshes_in: quotaInfo.refreshes_in } : {}),
+        ...(quotaInfo.disabled ? { disabled: true } : {}),
+        ...(quotaInfo.remaining_amount !== undefined ? { remaining_amount: quotaInfo.remaining_amount } : {})
+      }]
+    : undefined;
+  const weeklyEntries: QuotaPoolEntry[] | undefined = singlePool
+    ? [{
+        pool: singlePool.pool,
+        label: singlePool.label,
+        remaining_percentage: weeklyInfo.remaining_percentage,
+        ...(weeklyInfo.reset_time ? { reset_time: weeklyInfo.reset_time } : {}),
+        ...(weeklyInfo.refreshes_in ? { refreshes_in: weeklyInfo.refreshes_in } : {}),
+        ...(weeklyInfo.disabled ? { disabled: true } : {}),
+        ...(weeklyInfo.remaining_amount !== undefined ? { remaining_amount: weeklyInfo.remaining_amount } : {})
+      }]
+    : undefined;
+
+  return {
+    availablePercentage: quotaInfo.remaining_percentage,
+    resetCountdownHuman: (quotaInfo.reset_time ? formatResetTime(quotaInfo.reset_time) : null) || quotaInfo.refreshes_in,
+    weeklyPercentageGemini: weeklyInfo.remaining_percentage,
+    weeklyPercentage3p: weeklyInfo.remaining_percentage,
+    weeklyResetCountdownHuman: (weeklyInfo.reset_time ? formatResetTime(weeklyInfo.reset_time) : null) || weeklyInfo.refreshes_in,
+    ...(entries ? { entries } : {}),
+    ...(weeklyEntries ? { weeklyEntries } : {})
+  };
 }
 
 /**
@@ -82,14 +230,8 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
       cache = {
         ...(cache || {}),
         ...metaCache,
-        models: {
-          ...(cache?.models || {}),
-          ...(metaCache.models || {})
-        },
-        weekly: {
-          ...(cache?.weekly || {}),
-          ...(metaCache.weekly || {})
-        },
+        models: metaCache.models ?? cache?.models,
+        weekly: metaCache.weekly ?? cache?.weekly,
         updatedAt: Date.now()
       };
       writeQuotaCache(cache);
@@ -102,11 +244,19 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
     const t = createTranslator(lang);
 
     const convId = (meta?.conversation_id || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
-    const projectPath = meta?.project?.path || (typeof meta?.cwd === 'string' ? meta.cwd : process.cwd());
+    const projectPath =
+      meta?.workspace?.current_dir ||
+      meta?.workspace?.project_dir ||
+      meta?.project?.path ||
+      (typeof meta?.cwd === 'string' ? meta.cwd : process.cwd());
+
+    // Only attach orchestrator config for Orchestrator models so stale settings.json never leaks onto standalone models
+    const orchestrator = isOrchestratorModel(fallbackModel)
+      ? (meta?.orchestrator ?? readAgyOrchestratorConfig())
+      : undefined;
 
     // Fast metric resolutions
-    const quotaInfo = resolveModelQuota(fallbackModel, cache);
-    const weeklyInfo = resolveWeeklyQuota(fallbackModel, cache);
+    const quotaFields = buildQuotaSnapshotFields(fallbackModel, cache, orchestrator);
     const gitInfo = meta?.vcs?.branch
       ? {
           branch: meta.vcs.branch,
@@ -122,9 +272,13 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
     let totalInput = ctxWindow.total_input_tokens || 0;
     let totalOutput = ctxWindow.total_output_tokens || 0;
     let usedPct = ctxWindow.used_percentage || 0;
+    const hasRemainingPct = typeof ctxWindow.remaining_percentage === 'number' && Number.isFinite(ctxWindow.remaining_percentage);
+    if (!usedPct && hasRemainingPct) {
+      usedPct = Math.max(0, Math.min(100, 100 - ctxWindow.remaining_percentage!));
+    }
     let contextSize = ctxWindow.context_window_size || 1048576;
 
-    if (totalInput === 0 && totalOutput === 0 && usedPct === 0) {
+    if (totalInput === 0 && totalOutput === 0 && usedPct === 0 && !hasRemainingPct) {
       const cachedCtx = readContextCache(convId);
       if (cachedCtx) {
         totalInput = cachedCtx.total_input_tokens;
@@ -160,13 +314,15 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
           ? meta.pending_input
           : (typeof meta?.pending_inputs === 'number' ? meta.pending_inputs : 0));
 
-    const bgTasksCount = typeof meta?.background_tasks_count === 'number'
-      ? meta.background_tasks_count
-      : (typeof meta?.background_tasks === 'number'
-          ? meta.background_tasks
-          : (Array.isArray(meta?.background_tasks)
-              ? meta.background_tasks.length
-              : (typeof meta?.background_jobs === 'number' ? meta.background_jobs : 0)));
+    const bgTasksCount = typeof meta?.task_count === 'number'
+      ? meta.task_count
+      : (typeof meta?.background_tasks_count === 'number'
+          ? meta.background_tasks_count
+          : (typeof meta?.background_tasks === 'number'
+              ? meta.background_tasks
+              : (Array.isArray(meta?.background_tasks)
+                  ? meta.background_tasks.length
+                  : (typeof meta?.background_jobs === 'number' ? meta.background_jobs : 0))));
 
     const subagentsCount = typeof meta?.subagents_count === 'number'
       ? meta.subagents_count
@@ -215,15 +371,12 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
 
     const renderContext: RenderContext = {
       meta,
+      orchestrator,
       quotaCache: cache,
       systemMetrics,
       model: { displayName: fallbackModel, name: fallbackModel, display_name: fallbackModel },
       quota: {
-        availablePercentage: quotaInfo.remaining_percentage,
-        resetCountdownHuman: (quotaInfo.reset_time ? formatResetTime(quotaInfo.reset_time) : null) || quotaInfo.refreshes_in,
-        weeklyPercentageGemini: weeklyInfo.remaining_percentage,
-        weeklyPercentage3p: weeklyInfo.remaining_percentage,
-        weeklyResetCountdownHuman: (weeklyInfo.reset_time ? formatResetTime(weeklyInfo.reset_time) : null) || weeklyInfo.refreshes_in,
+        ...quotaFields,
         planTier,
         accountEmail: email
       },
@@ -252,9 +405,11 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
     };
 
     // Render active widgets
+    const mixedRows = renderMixedRowsIfNeeded(renderContext, config, lang, theme, t);
     const badges: string[] = [];
     for (const widgetCfg of config.widgets) {
       if (!widgetCfg.enabled) continue;
+      if (mixedRows.length > 0 && MIXED_QUOTA_WIDGET_IDS.has(widgetCfg.id)) continue;
 
       if (widgetCfg.id === 'n' || widgetCfg.id === 'newline') {
         badges.push('newline');
@@ -277,21 +432,23 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
       }
     }
 
-    if (badges.length === 0) {
+    if (badges.length === 0 && mixedRows.length === 0) {
       return `? for shortcuts | ${fallbackModel}`;
     }
 
     const sepDef = getSeparator(config.separator);
     const sepStr = sepDef ? sepDef.left : ' │ ';
 
-    const wrappedLines = smartWrap(badges, {
-      termWidth,
-      separator: sepStr,
-      mode: config.wrapping?.mode || 'smart-wrap',
-      spread: meta?.spread ?? false
-    });
+    const wrappedLines = badges.length > 0
+      ? smartWrap(badges, {
+          termWidth,
+          separator: sepStr,
+          mode: config.wrapping?.mode || 'smart-wrap',
+          spread: meta?.spread ?? false
+        })
+      : [];
 
-    return wrappedLines.join('\n');
+    return insertMixedRows(wrappedLines, mixedRows).join('\n');
   } catch (_err) {
     return `? for shortcuts | ${fallbackModel}`;
   }
@@ -328,8 +485,8 @@ export function renderStatuslineSync(
     const cache = metaCache ? {
       ...(diskCache || {}),
       ...metaCache,
-      models: { ...(diskCache?.models || {}), ...(metaCache.models || {}) },
-      weekly: { ...(diskCache?.weekly || {}), ...(metaCache.weekly || {}) }
+      models: metaCache.models ?? diskCache?.models,
+      weekly: metaCache.weekly ?? diskCache?.weekly
     } : diskCache;
 
     const lang = config.language || 'en';
@@ -337,8 +494,10 @@ export function renderStatuslineSync(
     const t = createTranslator(lang);
     const termWidth = Math.max(20, meta?.terminal_width || 80);
 
-    const quotaInfo = resolveModelQuota(fallbackModel, cache);
-    const weeklyInfo = resolveWeeklyQuota(fallbackModel, cache);
+    const orchestrator = isOrchestratorModel(fallbackModel)
+      ? (meta?.orchestrator ?? readAgyOrchestratorConfig())
+      : undefined;
+    const quotaFields = buildQuotaSnapshotFields(fallbackModel, cache, orchestrator);
     const email = meta?.email || meta?.account?.email || cache?.email || 'developer@example.com';
     const planTier = meta?.plan_tier || meta?.account?.plan_tier || cache?.planTier || 'Pro';
 
@@ -360,15 +519,12 @@ export function renderStatuslineSync(
 
     const renderContext: RenderContext = {
       meta: meta || {},
+      orchestrator,
       quotaCache: cache,
       systemMetrics,
       model: { displayName: fallbackModel, name: fallbackModel, display_name: fallbackModel },
       quota: {
-        availablePercentage: quotaInfo.remaining_percentage,
-        resetCountdownHuman: (quotaInfo.reset_time ? formatResetTime(quotaInfo.reset_time) : null) || quotaInfo.refreshes_in,
-        weeklyPercentageGemini: weeklyInfo.remaining_percentage,
-        weeklyPercentage3p: weeklyInfo.remaining_percentage,
-        weeklyResetCountdownHuman: (weeklyInfo.reset_time ? formatResetTime(weeklyInfo.reset_time) : null) || weeklyInfo.refreshes_in,
+        ...quotaFields,
         planTier,
         accountEmail: email
       },
@@ -396,9 +552,11 @@ export function renderStatuslineSync(
       terminalWidth: termWidth
     };
 
+    const mixedRows = renderMixedRowsIfNeeded(renderContext, config, lang, theme, t);
     const badges: string[] = [];
     for (const widgetCfg of config.widgets) {
       if (!widgetCfg.enabled) continue;
+      if (mixedRows.length > 0 && MIXED_QUOTA_WIDGET_IDS.has(widgetCfg.id)) continue;
       if (widgetCfg.id === 'n' || widgetCfg.id === 'newline') {
         badges.push('newline');
         continue;
@@ -417,17 +575,19 @@ export function renderStatuslineSync(
       }
     }
 
-    if (badges.length === 0) return `? for shortcuts | ${fallbackModel}`;
+    if (badges.length === 0 && mixedRows.length === 0) return `? for shortcuts | ${fallbackModel}`;
 
     const sepDef = getSeparator(config.separator);
     const sepStr = sepDef ? sepDef.left : ' │ ';
-    const wrappedLines = smartWrap(badges, {
-      termWidth,
-      separator: sepStr,
-      mode: config.wrapping?.mode || 'smart-wrap',
-      spread: options?.spread ?? meta?.spread ?? false
-    });
-    return wrappedLines.join('\n');
+    const wrappedLines = badges.length > 0
+      ? smartWrap(badges, {
+          termWidth,
+          separator: sepStr,
+          mode: config.wrapping?.mode || 'smart-wrap',
+          spread: options?.spread ?? meta?.spread ?? false
+        })
+      : [];
+    return insertMixedRows(wrappedLines, mixedRows).join('\n');
   } catch {
     return `? for shortcuts | ${fallbackModel}`;
   }

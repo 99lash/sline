@@ -16,6 +16,9 @@ export function extractContextInfo(context: WidgetContext) {
   const totalInput = cw?.total_input_tokens ?? metrics?.inputTokens ?? 0;
   const contextSize = cw?.context_window_size ?? metrics?.contextWindowSize ?? 1048576;
   let usedPct = cw?.used_percentage ?? metrics?.contextUsedPercentage ?? 0;
+  if (!usedPct && typeof cw?.remaining_percentage === 'number' && Number.isFinite(cw.remaining_percentage)) {
+    usedPct = Math.max(0, Math.min(100, 100 - cw.remaining_percentage));
+  }
   if (!usedPct && contextSize > 0 && totalInput > 0) {
     usedPct = (totalInput / contextSize) * 100;
   }
@@ -105,6 +108,61 @@ export const tokenCountWidget: WidgetDefinition = {
       label,
       value,
       color: colorHex,
+      isEmpty: false,
+    };
+  },
+};
+
+export const sessionCostWidget: WidgetDefinition = {
+  id: 'session-cost',
+  displayName: 'Session Cost',
+  description: 'Estimated session spend in USD from CLI cost metadata',
+  category: 'context',
+  defaultEnabled: false,
+  render: (context: WidgetContext): WidgetRenderResult => {
+    const totalUsd = context.meta?.cost?.total_usd;
+    if (typeof totalUsd !== 'number' || !Number.isFinite(totalUsd) || totalUsd < 0) {
+      return {
+        id: 'session-cost',
+        rawText: '',
+        formattedText: '',
+        label: '',
+        value: '',
+        color: context.theme.palette.primary,
+        isEmpty: true,
+      };
+    }
+
+    const style = resolveWidgetStyle(context);
+    const formattedAmount = totalUsd === 0
+      ? '$0.00'
+      : totalUsd >= 0.01
+        ? `$${totalUsd.toFixed(2)}`
+        : `$${totalUsd.toFixed(4)}`;
+    const value = context.meta?.cost?.estimated ? `~${formattedAmount}` : formattedAmount;
+
+    let label = '';
+    if (style.labels === 'compact') {
+      label = 'cost';
+    } else if (style.labels === 'verbose') {
+      label = context.t('widgets.session-cost', 'Cost:');
+    }
+
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
+    const primaryColor = hexToAnsiFg(context.theme.palette.primary);
+
+    const rawText = label ? `${label} ${value}` : value;
+    const formattedText = label
+      ? `${labelColor}${label}${ANSI_RESET} ${primaryColor}${ANSI_BOLD}${value}${ANSI_RESET}`
+      : `${primaryColor}${ANSI_BOLD}${value}${ANSI_RESET}`;
+
+    return {
+      id: 'session-cost',
+      rawText,
+      formattedText,
+      label,
+      value,
+      color: context.theme.palette.primary,
       isEmpty: false,
     };
   },

@@ -385,3 +385,110 @@ export const modeWidget: WidgetDefinition = {
     };
   },
 };
+
+export const vimModeWidget: WidgetDefinition = {
+  id: 'vim-mode',
+  displayName: 'Vim Mode',
+  description: 'Active Vim editor mode when enabled in CLI',
+  category: 'agent',
+  defaultEnabled: false,
+  render: (context: WidgetContext): WidgetRenderResult => {
+    const vimMode = context.meta?.vim?.mode;
+    if (typeof vimMode !== 'string' || !vimMode.trim()) {
+      return {
+        id: 'vim-mode',
+        rawText: '',
+        formattedText: '',
+        label: '',
+        value: '',
+        color: context.theme.palette.primary,
+        isEmpty: true,
+      };
+    }
+
+    const style = resolveWidgetStyle(context);
+    const value = vimMode.trim();
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
+    const infoColor = hexToAnsiFg(context.theme.palette.tier1);
+
+    if (style.labels === 'compact' || style.labels === 'none') {
+      return {
+        id: 'vim-mode',
+        rawText: value,
+        formattedText: `${infoColor}${ANSI_BOLD}${value}${ANSI_RESET}`,
+        label: '',
+        value,
+        color: context.theme.palette.tier1,
+        isEmpty: false,
+      };
+    }
+
+    const label = context.t('widgets.vim-mode', 'Vim:');
+    const rawText = `${label} ${value}`;
+    const formattedText = `${labelColor}${label}${ANSI_RESET} ${infoColor}${ANSI_BOLD}${value}${ANSI_RESET}`;
+
+    return {
+      id: 'vim-mode',
+      rawText,
+      formattedText,
+      label,
+      value,
+      color: context.theme.palette.tier1,
+      isEmpty: false,
+    };
+  },
+};
+
+export const conversationTitleWidget: WidgetDefinition = {
+  id: 'conversation-title',
+  displayName: 'Conversation Title',
+  description: 'Active conversation title truncated for compact display',
+  category: 'agent',
+  defaultEnabled: false,
+  render: (context: WidgetContext): WidgetRenderResult => {
+    const rawTitle = context.meta?.conversation_title;
+    if (typeof rawTitle !== 'string' || !rawTitle.trim()) {
+      return {
+        id: 'conversation-title',
+        rawText: '',
+        formattedText: '',
+        label: '',
+        value: '',
+        color: context.theme.palette.primary,
+        isEmpty: true,
+      };
+    }
+
+    const style = resolveWidgetStyle(context);
+    const trimmed = rawTitle.trim();
+    const value = trimmed.length > 32 ? `${trimmed.slice(0, 31)}…` : trimmed;
+    const labelColor = hexToAnsiFg(context.theme.palette.label);
+    const primaryColor = hexToAnsiFg(context.theme.palette.primary);
+
+    if (style.labels === 'compact' || style.labels === 'none') {
+      return {
+        id: 'conversation-title',
+        rawText: value,
+        formattedText: `${primaryColor}${ANSI_BOLD}${value}${ANSI_RESET}`,
+        label: '',
+        value,
+        color: context.theme.palette.primary,
+        isEmpty: false,
+      };
+    }
+
+    const label = context.t('widgets.conversation-title', 'Title:');
+    const rawText = `${label} ${value}`;
+    const formattedText = `${labelColor}${label}${ANSI_RESET} ${primaryColor}${ANSI_BOLD}${value}${ANSI_RESET}`;
+
+    return {
+      id: 'conversation-title',
+      rawText,
+      formattedText,
+      label,
+      value,
+      color: context.theme.palette.primary,
+      isEmpty: false,
+    };
+  },
+};

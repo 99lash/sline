@@ -10,6 +10,7 @@ import {
   writeContextCache,
   readAccountCache,
   writeAccountCache,
+  readAgyOrchestratorConfig,
   getContextCachePath,
   getAccountCachePath
 } from '../../src/hook/cache.js';
@@ -185,6 +186,37 @@ describe('Hook Runtime: cache management', () => {
         if (orig !== undefined) process.env.SLINE_CACHE_DIR = orig;
         else delete process.env.SLINE_CACHE_DIR;
       }
+    });
+  });
+
+  describe('readAgyOrchestratorConfig', () => {
+    it('reads orchestrator planner/executor from sandboxed settings.json and ignores missing/invalid files', () => {
+      expect(readAgyOrchestratorConfig(tempDir)).toBeUndefined();
+
+      const settingsPath = path.join(tempDir, '.gemini', 'antigravity-cli', 'settings.json');
+      fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+
+      fs.writeFileSync(settingsPath, JSON.stringify({ planner: 'ignored', executor: 'ignored' }), 'utf8');
+      expect(readAgyOrchestratorConfig(tempDir)).toBeUndefined();
+
+      fs.writeFileSync(settingsPath, JSON.stringify({ orchestrator: { planner: '  ', executor: '' } }), 'utf8');
+      expect(readAgyOrchestratorConfig(tempDir)).toBeUndefined();
+
+      fs.writeFileSync(
+        settingsPath,
+        JSON.stringify({
+          model: 'Orchestrator (Neon)',
+          orchestrator: {
+            planner: 'Claude Opus 5.5 (High)',
+            executor: 'Claude Sonnet 5.5 (High)'
+          }
+        }),
+        'utf8'
+      );
+      expect(readAgyOrchestratorConfig(tempDir)).toEqual({
+        planner: 'Claude Opus 5.5 (High)',
+        executor: 'Claude Sonnet 5.5 (High)'
+      });
     });
   });
 });
