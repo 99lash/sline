@@ -11,7 +11,11 @@ export const projectPathWidget: WidgetDefinition = {
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
     let rawPath = '';
-    if (typeof context.meta?.project?.path === 'string' && context.meta.project.path) {
+    if (typeof context.meta?.workspace?.current_dir === 'string' && context.meta.workspace.current_dir) {
+      rawPath = context.meta.workspace.current_dir;
+    } else if (typeof context.meta?.workspace?.project_dir === 'string' && context.meta.workspace.project_dir) {
+      rawPath = context.meta.workspace.project_dir;
+    } else if (typeof context.meta?.project?.path === 'string' && context.meta.project.path) {
       rawPath = context.meta.project.path;
     } else if (typeof context.systemMetrics?.projectPath === 'string' && context.systemMetrics.projectPath) {
       rawPath = context.systemMetrics.projectPath;
@@ -49,7 +53,11 @@ export const projectFullPathWidget: WidgetDefinition = {
   defaultEnabled: false,
   render: (context: WidgetContext): WidgetRenderResult => {
     let fullPath = '';
-    if (typeof context.meta?.project?.path === 'string' && context.meta.project.path) {
+    if (typeof context.meta?.workspace?.current_dir === 'string' && context.meta.workspace.current_dir) {
+      fullPath = context.meta.workspace.current_dir;
+    } else if (typeof context.meta?.workspace?.project_dir === 'string' && context.meta.workspace.project_dir) {
+      fullPath = context.meta.workspace.project_dir;
+    } else if (typeof context.meta?.project?.path === 'string' && context.meta.project.path) {
       fullPath = context.meta.project.path;
     } else if (typeof context.systemMetrics?.projectFullPath === 'string' && context.systemMetrics.projectFullPath) {
       fullPath = context.systemMetrics.projectFullPath;

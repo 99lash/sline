@@ -47,6 +47,9 @@
     "cli-version": "CLI:",
     "conversation_id": "Conv:",
     "conversation-id": "Conv:",
+    "conversation-title": "Title:",
+    "session-cost": "Cost:",
+    "vim-mode": "Vim:",
     "mode": "Mode:"
   },
   "values": {

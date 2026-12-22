@@ -6,7 +6,7 @@ import {
   quotaWeeklyWidget,
   quotaWeeklyCountdownWidget,
 } from './quota.js';
-import { contextUsedWidget, tokenCountWidget } from './context.js';
+import { contextUsedWidget, tokenCountWidget, sessionCostWidget } from './context.js';
 import { gitBranchWidget, vcsDirtyWidget, vcsTypeWidget } from './vcs.js';
 import {
   memoryUsageWidget,
@@ -22,7 +22,9 @@ import {
   subagentsWidget,
   artifactsWidget,
   conversationIdWidget,
+  conversationTitleWidget,
   modeWidget,
+  vimModeWidget,
 } from './agent.js';
 import { accountEmailWidget, planTierWidget } from './account.js';
 import { projectPathWidget, projectFullPathWidget } from './project.js';
@@ -46,19 +48,20 @@ export const STANDARD_WIDGETS: WidgetDefinition[] = [
   quotaResetCountdownWidget,
   quotaWeeklyWidget,
   quotaWeeklyCountdownWidget,
-  // 6-7. Context
+  // 6-8. Context
   contextUsedWidget,
   tokenCountWidget,
-  // 8-10. VCS
+  sessionCostWidget,
+  // 9-11. VCS
   gitBranchWidget,
   vcsDirtyWidget,
   vcsTypeWidget,
-  // 11-14. System
+  // 12-15. System
   memoryUsageWidget,
   sandboxStatusWidget,
   backgroundTasksWidget,
   cliVersionWidget,
-  // 15-22. Agent
+  // 16-25. Agent
   agentStateWidget,
   agentProfileWidget,
   toolConfirmationWidget,
@@ -66,11 +69,13 @@ export const STANDARD_WIDGETS: WidgetDefinition[] = [
   subagentsWidget,
   artifactsWidget,
   conversationIdWidget,
+  conversationTitleWidget,
   modeWidget,
-  // 23-24. Account
+  vimModeWidget,
+  // 26-27. Account
   accountEmailWidget,
   planTierWidget,
-  // 25-26. Project
+  // 28-29. Project
   projectPathWidget,
   projectFullPathWidget,
   // Special Segment

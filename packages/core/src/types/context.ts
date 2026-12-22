@@ -1,15 +1,34 @@
 import type { SlineConfig } from './config.js';
 
+export interface OrchestratorConfig {
+  planner?: string;
+  executor?: string;
+}
+
+export interface QuotaPoolEntry {
+  pool: 'gemini' | '3p';
+  label: string;
+  remaining_percentage: number;
+  reset_time?: string;
+  refreshes_in?: string;
+  disabled?: boolean;
+  remaining_amount?: number;
+}
+
 export interface ModelQuotaSnapshot {
   remaining_percentage: number;
   refreshes_in?: string;
   reset_time?: string;
+  disabled?: boolean;
+  remaining_amount?: number;
 }
 
 export interface WeeklyQuotaSnapshot {
   remaining_percentage: number;
   refreshes_in?: string;
   reset_time?: string;
+  disabled?: boolean;
+  remaining_amount?: number;
 }
 
 export interface QuotaCacheData {
@@ -44,6 +63,7 @@ export interface ModelInfo {
   display_name?: string;
   vendor?: string;
   family?: string;
+  effort?: string;
 }
 
 export interface QuotaSnapshot {
@@ -56,6 +76,8 @@ export interface QuotaSnapshot {
   planTier?: 'Free' | 'Pro' | 'Ultra' | string;
   accountEmail?: string;
   updatedAtMs?: number;
+  entries?: QuotaPoolEntry[];
+  weeklyEntries?: QuotaPoolEntry[];
 }
 
 export interface SessionMetrics {
@@ -103,6 +125,11 @@ export interface AgenticSessionMeta {
   background_tasks?: number | Array<unknown>;
   background_tasks_count?: number;
   background_jobs?: number;
+  task_count?: number;
+  conversation_title?: string;
+  transcript_path?: string;
+  product?: string;
+  exceeds_200k_tokens?: boolean;
   subagents?: number | Array<{ status?: string; [key: string]: unknown }>;
   subagents_count?: number;
   active_subagents?: number;
@@ -110,6 +137,19 @@ export interface AgenticSessionMeta {
   artifacts_count?: number;
   artifact_count?: number;
   model?: ModelInfo;
+  orchestrator?: OrchestratorConfig;
+  workspace?: {
+    current_dir?: string;
+    project_dir?: string;
+  };
+  vim?: {
+    mode?: string;
+  };
+  cost?: {
+    total_usd?: number;
+    subagent_usd?: number;
+    estimated?: boolean;
+  };
   account?: {
     email?: string;
     plan_tier?: string;
@@ -119,6 +159,8 @@ export interface AgenticSessionMeta {
   quota?: Record<string, {
     remaining_fraction?: number;
     remaining_percentage?: number;
+    remaining_amount?: number;
+    disabled?: boolean;
     reset_time?: string;
     reset_in_seconds?: number;
     [key: string]: unknown;
@@ -136,7 +178,14 @@ export interface AgenticSessionMeta {
     total_input_tokens?: number;
     total_output_tokens?: number;
     used_percentage?: number;
+    remaining_percentage?: number;
     context_window_size?: number;
+    current_usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      cache_creation_input_tokens?: number;
+      cache_read_input_tokens?: number;
+    } | null;
   };
   agent?: string | {
     id?: string;
@@ -153,6 +202,7 @@ export interface RenderContext {
   systemMetrics?: SystemMetrics;
   model?: ModelInfo;
   quota?: QuotaSnapshot;
+  orchestrator?: OrchestratorConfig;
   metrics?: SessionMetrics;
   git?: GitInfo;
   agent?: AgentMetrics;

@@ -643,7 +643,7 @@ describe('PresetWizard Hub Editor & App Integration', () => {
       await wizard.sendKey('j');
       wizard.clearOutput();
       await wizard.sendKey('\r');
-      expect(wizard.getOutput()).toContain('Preset Widgets (3/26)');
+      expect(wizard.getOutput()).toContain('Preset Widgets (3/29)');
 
       // Reorder index 0 ('model-name') DOWN with 'J' -> ['quota', 'model-name', 'git-branch']
       await wizard.sendKey('J');
@@ -656,7 +656,7 @@ describe('PresetWizard Hub Editor & App Integration', () => {
       // Confirm widgets sub-view with Enter
       wizard.clearOutput();
       await wizard.sendKey('\r');
-      expect(wizard.getOutput()).toContain('4/26 active');
+      expect(wizard.getOutput()).toContain('4/29 active');
 
       // Save from Hub with 's'
       await wizard.sendKey('s');

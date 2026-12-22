@@ -110,6 +110,7 @@ export const backgroundTasksWidget: WidgetDefinition = {
   render: (context: WidgetContext): WidgetRenderResult => {
     const style = resolveWidgetStyle(context);
     const count = safeGetCount(
+      context.meta?.task_count ??
       context.meta?.background_tasks ??
       context.meta?.background_tasks_count ??
       context.meta?.background_jobs ??

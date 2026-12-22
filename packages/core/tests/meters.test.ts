@@ -78,7 +78,18 @@ describe('Meter Formatters & Style Subsystem', () => {
       expect(formatMeter(0, { style: 'dots', width: 10, precision: 1 })).toBe('○○○○○○○○○○ 0.0%');
       expect(formatMeter(50, { style: 'text', precision: 1 })).toBe('50.0%');
       expect(formatMeter(4.8, { style: 'text', precision: -3 })).toBe('5%');
-      expect(formatMeter(4.8, { style: 'bar', width: 10, precision: Number.NaN })).toBe('░░░░░░░░░░ 5%');
+      expect(formatMeter(4.8, { style: 'bar', width: 10, precision: Number.NaN })).toBe('░░░░░░░░░░ 4%');
+    });
+
+    it('truncates percentage display without precision while preserving toFixed when precision is specified', () => {
+      expect(formatMeter(31.86, { style: 'text' })).toBe('31%');
+      expect(formatMeter(62.49, { style: 'text' })).toBe('62%');
+      expect(formatMeter(99.99, { style: 'text' })).toBe('99%');
+      expect(formatMeter(0.29 * 100, { style: 'text' })).toBe('29%');
+      expect(formatMeter(0, { style: 'text' })).toBe('0%');
+      expect(formatMeter(100, { style: 'text' })).toBe('100%');
+      expect(formatMeter(31.86, { style: 'text', precision: 1 })).toBe('31.9%');
+      expect(formatMeter(62.49, { style: 'bar', width: 10, precision: 1 })).toBe('██████░░░░ 62.5%');
     });
 
     it('supports showPercentage: false opt-out for bar and dots', () => {

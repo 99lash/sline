@@ -86,7 +86,9 @@ export function getModeColor(mode: string, theme: ThemeDefinition): string {
 export function getModelVendorColorHex(modelName: string, theme: ThemeDefinition): string {
   const lower = (typeof modelName === 'string' ? modelName : '').toLowerCase();
   if (lower.includes('claude')) return theme.vendorColors.claude;
-  if (lower.includes('gemini')) return theme.vendorColors.gemini;
+  if (lower.includes('gemini') || /\b(neon|carbon|helium|hydrogen)\b/.test(lower)) {
+    return theme.vendorColors.gemini;
+  }
   if (lower.includes('gpt') || lower.includes('chatgpt') || lower.includes('openai')) {
     return theme.vendorColors.openai;
   }
