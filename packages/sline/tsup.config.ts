@@ -8,7 +8,16 @@ export default defineConfig([
       'hook/index': 'src/hook/index.ts'
     },
     format: ['esm'],
-    dts: true,
+    dts: {
+      resolve: ['@sline/core'],
+      compilerOptions: {
+        rootDir: '..',
+        paths: {
+          '@sline/core': ['../core/src/index.ts']
+        }
+      }
+    },
+    noExternal: ['@sline/core'],
     clean: true,
     sourcemap: true,
     target: 'node18'
