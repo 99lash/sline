@@ -61,13 +61,13 @@ Install `sline` globally using your preferred package manager:
 
 ```bash
 # Using npm
-npm install -g sline
+npm install -g @ashrad/sline
 
 # Using pnpm
-pnpm add -g sline
+pnpm add -g @ashrad/sline
 
 # Or run directly without installation
-npx sline
+npx @ashrad/sline
 ```
 
 ### Initial Setup

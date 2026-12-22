@@ -6,28 +6,28 @@
 
 ### Using npm
 ```bash
-npm install -g sline
+npm install -g @ashrad/sline
 ```
 
 ### Using pnpm
 ```bash
-pnpm add -g sline
+pnpm add -g @ashrad/sline
 ```
 
 ### Using bun
 ```bash
-bun add -g sline
+bun add -g @ashrad/sline
 ```
 
 ## 2. Zero-Install Instant Run
 
 For one-off adjustments or ephemeral environments:
 ```bash
-npx sline
+npx @ashrad/sline
 # or
-pnpm dlx sline
+pnpm dlx @ashrad/sline
 # or
-bunx sline
+bunx @ashrad/sline
 ```
 
 ## 3. Headless & Automated CI Setup
