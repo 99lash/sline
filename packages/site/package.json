@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@sline/core": "workspace:*",
-    "sline": "workspace:*"
+    "@ashrad/sline": "workspace:*"
   },
   "devDependencies": {
     "astro": "^7.2.9",

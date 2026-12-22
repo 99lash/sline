@@ -5,11 +5,11 @@ CLI statusline manager and interactive TUI dashboard for the Google Antigravity 
 ## Install
 
 ```bash
-npm install -g sline
+npm install -g @ashrad/sline
 # or
-pnpm add -g sline
+pnpm add -g @ashrad/sline
 # or run without installing
-npx sline
+npx @ashrad/sline
 ```
 
 ## Quickstart

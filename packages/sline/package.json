@@ -1,5 +1,5 @@
 {
-  "name": "sline",
+  "name": "@ashrad/sline",
   "version": "1.0.1",
   "description": "Next-Gen CLI Statusline & Quota Manager for Agentic AI Terminals",
   "license": "MIT",
@@ -26,7 +26,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "sline": "./bin/sline.js"
+    "sline": "bin/sline.js"
   },
   "exports": {
     ".": {

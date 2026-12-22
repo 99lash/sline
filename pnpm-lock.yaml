@@ -53,12 +53,12 @@ importers:
 
   packages/site:
     dependencies:
+      '@ashrad/sline':
+        specifier: workspace:*
+        version: link:../sline
       '@sline/core':
         specifier: workspace:*
         version: link:../core
-      sline:
-        specifier: workspace:*
-        version: link:../sline
     devDependencies:
       astro:
         specifier: ^7.2.9
@@ -1669,6 +1669,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}

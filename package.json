@@ -20,7 +20,7 @@
     "dev:tui": "node scripts/dev.mjs tui",
     "dev:hook": "node scripts/dev.mjs hook",
     "dev:agy": "node scripts/dev.mjs agy",
-    "test:render": "pnpm --filter sline test:render",
+    "test:render": "pnpm --filter @ashrad/sline test:render",
     "dev:site": "pnpm --filter site dev",
     "build:site": "pnpm --filter site build",
     "clean": "pnpm --recursive run clean && rimraf dist node_modules"
