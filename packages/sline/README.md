@@ -1,0 +1,26 @@
+# sline
+
+CLI statusline manager and interactive TUI dashboard for the Google Antigravity CLI (`agy`).
+
+## Install
+
+```bash
+npm install -g sline
+# or
+pnpm add -g sline
+# or run without installing
+npx sline
+```
+
+## Quickstart
+
+```bash
+sline
+```
+
+For headless setup, themes, presets, widgets, and full documentation, visit the repository:
+https://github.com/99lash/sline
+
+## License
+
+MIT

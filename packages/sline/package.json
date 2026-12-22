@@ -1,7 +1,27 @@
 {
   "name": "sline",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Next-Gen CLI Statusline & Quota Manager for Agentic AI Terminals",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/99lash/sline.git"
+  },
+  "homepage": "https://github.com/99lash/sline#readme",
+  "bugs": {
+    "url": "https://github.com/99lash/sline/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "agy",
+    "cli",
+    "statusline",
+    "tui",
+    "quota"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -36,12 +56,12 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
-    "@sline/core": "workspace:*",
     "commander": "^15.0.0",
     "ink": "^7.1.1",
     "react": "^19.2.8"
   },
   "devDependencies": {
+    "@sline/core": "workspace:*",
     "@types/node": "^22.13.0",
     "@types/react": "^19.2.18",
     "rimraf": "^6.0.1",
