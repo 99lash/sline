@@ -55,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
   activePreset,
   theme = 'default',
   language = 'en',
-  version = '1.0.2',
+  version = '1.0.3',
   columns
 }) => {
   const { stdout } = useStdout();

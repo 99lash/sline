@@ -1,6 +1,6 @@
 {
   "name": "@sline/core",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Core configuration, widgets, themes, formatters, and i18n engine for sline",
   "type": "module",
   "main": "./dist/index.js",

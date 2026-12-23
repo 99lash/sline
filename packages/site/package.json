@@ -1,6 +1,6 @@
 {
   "name": "@sline/site",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Official Documentation Site for sline",
   "private": true,
   "type": "module",
