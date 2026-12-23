@@ -1,19 +1,27 @@
-# sline
-
-Live quota tracking and a terminal dashboard for the Antigravity CLI.
+<h1 align="center">sline</h1>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@ashrad/sline"><img src="https://img.shields.io/npm/v/%40ashrad/sline" alt="npm version"></a>
-  <a href="https://github.com/99lash/sline/releases/latest"><img src="https://img.shields.io/github/v/release/99lash/sline" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen" alt="Node.js >=18">
+  <a href="https://github.com/99lash/sline/stargazers"><img src="https://img.shields.io/github/stars/99lash/sline?style=flat" alt="GitHub stars"></a>
+  <a href="https://github.com/99lash/sline/releases/latest"><img src="https://img.shields.io/github/v/release/99lash/sline?style=flat" alt="Latest release"></a>
+  <a href="https://www.npmjs.com/package/@ashrad/sline"><img src="https://img.shields.io/npm/v/%40ashrad/sline?style=flat" alt="npm version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen?style=flat" alt="Node.js >=18">
 </p>
 
-<p align="center"><img src="docs/assets/sline-demo.gif" width="800" alt="sline TUI Dashboard Demo"></p>
+<p align="center">
+  Always-on quota, usage, and context visibility right inside your Antigravity CLI.
+</p>
 
-## What is it?
+<p align="center">
+  <img src="docs/assets/sline-demo.gif" width="800" alt="sline TUI Dashboard Demo">
+</p>
 
-`sline` is a statusline and terminal dashboard for the Google Antigravity CLI (`agy`). Track live quota and reset times, including Orchestrator planner × executor multi-pool views. Fast, non-blocking hook rendering keeps the statusline responsive; the interactive TUI lets you preview and configure themes, presets, widgets, and languages.
+**sline** is a customizable statusline for the Google Antigravity CLI (`agy`) that lets you monitor your agent provider usage, quota reset timers, and session context window at a glance — without typing commands every time you want to check.
+
+- **Know your limits before you hit them** — live 5-hour and weekly quota bars with countdown timers, truncated honestly so remaining quota is never rounded up.
+- **Built for Orchestrator workflows** — displays `Orchestrator (Planner × Executor)` and expands mixed-provider sessions into aligned, color-coded `Gemini`, `Claude`, and `GPT` rows.
+- **Tune it live, not by editing JSON** — browse 29 widgets, built-in themes, presets, separators, and 5 languages with instant preview inside the TUI (or run `!sline` mid-session).
+- **Fast and low-friction** — a lightweight, non-blocking hook keeps your prompt responsive, with `sline doctor` to verify configuration health and render latency.
 
 ## Installation
 
@@ -27,13 +35,13 @@ If upgrading from a local `npm link`, run `npm unlink -g sline sline-monorepo` f
 
 ## Quickstart
 
-Run the interactive setup:
+Launch the interactive dashboard to configure and deploy your statusline:
 
 ```bash
 sline
 ```
 
-In an active Antigravity CLI session, use `!sline` to open the TUI.
+Already inside an active Antigravity CLI session? Run `!sline` to open the TUI directly.
 
 ## CLI Reference
 
@@ -48,7 +56,7 @@ sline widget list
 sline lang zh-tw
 ```
 
-Themes control colors and separators; presets group widget configurations; widgets add quota, reset, model, and system information to the statusline.
+Themes control colors and separators; presets group widget configurations; widgets surface quota, reset, model, git, and system details right below your prompt.
 
 ## Documentation
 
