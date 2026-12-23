@@ -3,7 +3,7 @@
 Live quota and reset tracking for the Google Antigravity CLI (`agy`), with a fast hook and interactive TUI dashboard.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/99lash/sline/master/docs/assets/sline-preview.png" width="800" alt="sline TUI Dashboard Preview">
+  <img src="https://raw.githubusercontent.com/99lash/sline/master/docs/assets/sline-demo.gif" width="800" alt="sline TUI Dashboard Demo">
 </p>
 
 ## Install

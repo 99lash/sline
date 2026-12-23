@@ -9,7 +9,7 @@ Live quota tracking and a terminal dashboard for the Antigravity CLI.
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen" alt="Node.js >=18">
 </p>
 
-<p align="center"><img src="docs/assets/sline-preview.png" width="800" alt="sline TUI Dashboard Preview"></p>
+<p align="center"><img src="docs/assets/sline-demo.gif" width="800" alt="sline TUI Dashboard Demo"></p>
 
 ## What is it?
 
