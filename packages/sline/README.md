@@ -11,7 +11,7 @@
 **sline** is a customizable statusline for the Google Antigravity CLI (`agy`) that lets you monitor your agent provider usage, quota reset timers, and session context window at a glance, without typing commands every time you want to check.
 
 - Live 5-hour and weekly quota bars with honest truncated percentages and reset countdowns.
-- Orchestrator `Planner × Executor` support with aligned, color-coded multi-pool rows (`Gemini`, `Claude`, `GPT`).
+- Orchestrator `Planner × Executor` support with aligned, color-coded multi-pool rows (`Gemini`, `Claude`).
 - 29 widgets, built-in themes, presets, separators, and 5 languages with live preview inside the TUI (or `!sline` mid-session).
 
 ## Install
