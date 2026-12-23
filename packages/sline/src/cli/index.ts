@@ -19,7 +19,7 @@ export * from './commands/init.js';
 
 export function createCliProgram(): Command {
   const program = new Command('sline')
-    .version('1.0.1', '-v, --version', 'Output current version')
+    .version('1.0.2', '-v, --version', 'Output current version')
     .description('Next-Gen CLI Statusline & Quota Manager for Agentic AI Terminals');
 
   program.addCommand(createPresetCommand());

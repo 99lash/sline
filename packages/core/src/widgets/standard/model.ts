@@ -71,7 +71,7 @@ export function resolveFallbackModel(context: WidgetContext): string {
       }
     }
   }
-  return 'Gemini 3.5 Flash (High)';
+  return 'Gemini Neon (High)';
 }
 
 export const modelNameWidget: WidgetDefinition = {

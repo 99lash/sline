@@ -35,10 +35,10 @@ import { getCliMemoryMB } from './memory.js';
 import { triggerQuotaUpdateIfNeeded, formatResetTime } from './scraper.js';
 
 /**
- * Resolves fallback model name from meta or defaults to 'Gemini 3.5 Flash (High)'.
+ * Resolves fallback model name from meta or defaults to 'Gemini Neon (High)'.
  */
 function resolveModelName(meta?: AgenticSessionMeta): string {
-  if (!meta) return 'Gemini 3.5 Flash (High)';
+  if (!meta) return 'Gemini Neon (High)';
   const rawModel: unknown = (meta as Record<string, unknown>).model;
   if (typeof rawModel === 'string' && rawModel.trim().length > 0) {
     return rawModel;
@@ -52,7 +52,7 @@ function resolveModelName(meta?: AgenticSessionMeta): string {
       }
     }
   }
-  return 'Gemini 3.5 Flash (High)';
+  return 'Gemini Neon (High)';
 }
 
 const MIXED_QUOTA_WIDGET_IDS = new Set([
@@ -205,7 +205,7 @@ export async function renderHook(metaOverride?: AgenticSessionMeta, configOverri
   }
 
   let meta: AgenticSessionMeta = metaOverride || {};
-  let fallbackModel = 'Gemini 3.5 Flash (High)';
+  let fallbackModel = 'Gemini Neon (High)';
 
   try {
     if (!metaOverride) {
@@ -603,7 +603,7 @@ export async function main() {
       console.log(output);
     }
   } catch {
-    console.log('? for shortcuts | Gemini 3.5 Flash (High)');
+    console.log('? for shortcuts | Gemini Neon (High)');
   }
   process.exit(0);
 }

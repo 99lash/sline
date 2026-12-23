@@ -15,7 +15,7 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ config, columns }) => 
 
   const mockPayload = {
     terminal_width: termWidth,
-    model: { display_name: 'Gemini 3.5 Flash (High)' },
+    model: { display_name: 'Gemini Neon (High)' },
     context_usage: { percentage: 42 },
     agent_state: 'working',
     subagent_count: 2,
