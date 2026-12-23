@@ -26,7 +26,6 @@
 ## 1. Management Tier
 - Handles interactive UI, keybindings, 3-tier settings synchronization, and validation.
 - Executed on-demand by user commands or `!sline`.
-- Consumes 0 AI tokens.
 
 ## 2. Hook Execution Tier
 - Zero external runtime dependencies.

@@ -24,7 +24,7 @@ export function createPreviewCommand(): Command {
       if (opts.lang) config.language = opts.lang;
 
       const mockPayload = {
-        model: { display_name: 'Gemini 3.5 Flash (High)' },
+        model: { display_name: 'Gemini Neon (High)' },
         context_usage: { percentage: 42 },
         agent_state: 'working',
         subagent_count: 2,

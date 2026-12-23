@@ -229,7 +229,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
       ]
     };
     const rendered = renderStatuslineSync(config);
-    expect(rendered).toContain('Gemini 3.5 Flash (High)');
+    expect(rendered).toContain('Gemini Neon (High)');
     expect(rendered).toContain('42.0%');
     expect(LivePreview).toBeDefined();
   });
@@ -712,7 +712,7 @@ describe('TUI Components & Keybindings Unit Tests', () => {
     const unspread = renderStatuslineSync(config, { terminal_width: termWidth, spread: false });
     const spread = renderStatuslineSync(config, { terminal_width: termWidth }, { spread: true });
 
-    expect(spread).toContain('Gemini 3.5 Flash (High)');
+    expect(spread).toContain('Gemini Neon (High)');
     expect(spread).toContain('42.0%');
     expect(spread.length).toBeGreaterThan(unspread.length);
 

@@ -25,7 +25,7 @@ If you are already inside an active Antigravity CLI terminal session:
 !sline
 ```
 
-This intercepts your prompt locally using Antigravity CLI's native shell escape, launches the full-screen interactive TUI dashboard, and consumes exactly **0 AI tokens**.
+This uses Antigravity CLI's native shell escape to launch the full-screen interactive TUI dashboard locally.
 
 ## 3. Verifying Health (`sline doctor`)
 

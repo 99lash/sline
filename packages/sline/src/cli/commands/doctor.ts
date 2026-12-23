@@ -50,7 +50,7 @@ export function runDoctorDiagnostics(options: { homeDir?: string } = {}): Doctor
 
   // Latency benchmark
   const start = process.hrtime.bigint();
-  const dummyPayload = { model: { display_name: 'Gemini 3.5' } };
+  const dummyPayload = { model: { display_name: 'Gemini Neon (High)' } };
   for (let i = 0; i < 5; i++) {
     renderStatuslineSync(DEFAULT_CONFIG, dummyPayload as any);
   }
