@@ -1,10 +1,18 @@
-# sline
-
-Live quota and reset tracking for the Google Antigravity CLI (`agy`), with a fast hook and interactive TUI dashboard.
+<h1 align="center">sline</h1>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/99lash/sline/master/docs/assets/sline-preview.png" width="800" alt="sline TUI Dashboard Preview">
+  Always-on quota, usage, and context visibility right inside your Antigravity CLI.
 </p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/99lash/sline/master/docs/assets/sline-demo.gif" width="100%" alt="sline TUI Dashboard Demo">
+</p>
+
+**sline** is a customizable statusline for the Google Antigravity CLI (`agy`) that lets you monitor your agent provider usage, quota reset timers, and session context window at a glance, without typing commands every time you want to check.
+
+- Live 5-hour and weekly quota bars with honest truncated percentages and reset countdowns.
+- Orchestrator `Planner × Executor` support with aligned, color-coded multi-pool rows (`Gemini`, `Claude`).
+- 29 widgets, built-in themes, presets, separators, and 5 languages with live preview inside the TUI (or `!sline` mid-session).
 
 ## Install
 
@@ -16,13 +24,9 @@ npx @ashrad/sline
 
 ## Quickstart
 
-Start the interactive dashboard:
-
 ```bash
 sline
 ```
-
-Use `!sline` in an active Antigravity CLI session. Customize your statusline with themes, presets, and widgets; live quota and reset tracking also supports Orchestrator planner x executor multi-pool rows.
 
 See the [documentation and source](https://github.com/99lash/sline) for setup, configuration, and contribution details.
 
