@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/sline-icon.svg" width="88" height="88" alt="sline logo">
+</p>
+
 <h1 align="center">sline</h1>
 
 <p align="center">
