@@ -40,7 +40,7 @@ describe("F01: Monorepo Workspace Config", () => {
   });
 
   it("should layout core, sline, and site package boundaries", () => {
-    const requiredPackages = ["@sline/core", "@ashrad/sline", "@sline/site"];
+    const requiredPackages = ["@sline/core", "sline-cli", "@sline/site"];
     expect(requiredPackages.length).toBe(3);
   });
 

@@ -21,9 +21,9 @@
 ## Install
 
 ```bash
-npm install -g @ashrad/sline
-pnpm add -g @ashrad/sline
-npx @ashrad/sline
+npm install -g sline-cli
+pnpm add -g sline-cli
+npx sline-cli
 ```
 
 ## Quickstart

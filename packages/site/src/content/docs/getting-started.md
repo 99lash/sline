@@ -7,7 +7,7 @@ This guide walks you through setting up `sline` on your machine in under 2 minut
 To immediately run the interactive setup wizard without globally installing:
 
 ```bash
-npx @ashrad/sline init
+npx sline-cli init
 ```
 
 The interactive wizard will:

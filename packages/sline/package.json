@@ -1,6 +1,6 @@
 {
-  "name": "@ashrad/sline",
-  "version": "1.0.3",
+  "name": "sline-cli",
+  "version": "1.0.4",
   "description": "Next-Gen CLI Statusline & Quota Manager for Agentic AI Terminals",
   "license": "MIT",
   "repository": {

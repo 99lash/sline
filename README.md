@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/99lash/sline/stargazers"><img src="https://img.shields.io/github/stars/99lash/sline?style=flat" alt="GitHub stars"></a>
   <a href="https://github.com/99lash/sline/releases/latest"><img src="https://img.shields.io/github/v/release/99lash/sline?style=flat" alt="Latest release"></a>
-  <a href="https://www.npmjs.com/package/@ashrad/sline"><img src="https://img.shields.io/npm/v/%40ashrad/sline?style=flat" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/sline-cli"><img src="https://img.shields.io/npm/v/sline-cli?style=flat" alt="npm version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen?style=flat" alt="Node.js >=18">
 </p>
@@ -30,9 +30,9 @@
 ## Installation
 
 ```bash
-npm install -g @ashrad/sline
-pnpm add -g @ashrad/sline
-npx @ashrad/sline
+npm install -g sline-cli
+pnpm add -g sline-cli
+npx sline-cli
 ```
 
 If upgrading from a local `npm link`, run `npm unlink -g sline sline-monorepo` first to avoid `EEXIST`.
