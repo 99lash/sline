@@ -24,7 +24,7 @@
 
 - **Know your limits before you hit them:** live 5-hour and weekly quota bars with countdown timers, truncated honestly so remaining quota is never rounded up.
 - **Built for Orchestrator workflows:** displays `Orchestrator (Planner × Executor)` and expands mixed-provider sessions into aligned, color-coded `Gemini` and `Claude` rows.
-- **Tune it live, not by editing JSON:** browse 29 widgets, built-in themes, presets, separators, and 5 languages with instant preview inside the TUI (or run `!sline` mid-session).
+- **Tune it live, not by editing JSON:** browse 29 widgets, built-in themes, presets, separators, and 5 languages with instant preview in the TUI, or run CLI subcommands mid-session via `!sline <command>`.
 - **Fast and low-friction:** a lightweight, non-blocking hook keeps your prompt responsive, with `sline doctor` to verify configuration health and render latency.
 
 ## Installation
@@ -39,13 +39,13 @@ If upgrading from a local `npm link`, run `npm unlink -g sline sline-monorepo` f
 
 ## Quickstart
 
-Launch the interactive dashboard to configure and deploy your statusline:
+Launch the interactive TUI dashboard from a regular terminal to configure and deploy your statusline:
 
 ```bash
 sline
 ```
 
-Already inside an active Antigravity CLI session? Run `!sline` to open the TUI directly.
+Already inside an active Antigravity CLI session? Antigravity's `!` shell escape runs non-interactively (without a TTY), so bare `!sline` prints CLI help instead of opening the full-screen TUI. Use CLI subcommands directly mid-session (e.g. `!sline theme antigravity-neon`, `!sline preset use minimal`, `!sline doctor`), or run `sline` in another terminal tab/pane for the interactive dashboard.
 
 ## CLI Reference
 

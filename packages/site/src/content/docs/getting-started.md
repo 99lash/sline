@@ -17,15 +17,18 @@ The interactive wizard will:
 4. Automatically deploy the fast hook to `~/.gemini/antigravity-cli/hooks/sline-render.mjs`.
 5. Register 3-tier `settings.json` and `trusted_hooks.json`.
 
-## 2. In-Session Execution (`!sline`)
+## 2. In-Session Execution (`!sline <command>`)
 
-If you are already inside an active Antigravity CLI terminal session:
+If you are already inside an active Antigravity CLI terminal session, you can run `sline` CLI subcommands without leaving your chat using Antigravity's `!` shell escape:
 
 ```bash
-!sline
+!sline theme antigravity-neon
+!sline preset use minimal
+!sline preview
+!sline doctor
 ```
 
-This uses Antigravity CLI's native shell escape to launch the full-screen interactive TUI dashboard locally.
+Because Antigravity CLI executes `!` commands non-interactively (with piped stdio and no TTY), running bare `!sline` prints CLI help instead of launching the full-screen TUI. To use the interactive TUI dashboard, run `sline` in a regular terminal tab or split pane — any changes saved there apply immediately to your active session.
 
 ## 3. Verifying Health (`sline doctor`)
 

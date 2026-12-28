@@ -25,7 +25,7 @@
 
 ## 1. Management Tier
 - Handles interactive UI, keybindings, 3-tier settings synchronization, and validation.
-- Executed on-demand by user commands or `!sline`.
+- Executed on-demand by user commands (interactive TUI in a TTY terminal, or non-interactive CLI subcommands via `!sline <command>`).
 
 ## 2. Hook Execution Tier
 - Zero external runtime dependencies.
