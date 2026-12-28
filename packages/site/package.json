@@ -1,6 +1,6 @@
 {
   "name": "@sline/site",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Official Documentation Site for sline",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@sline/core": "workspace:*",
-    "@ashrad/sline": "workspace:*"
+    "sline-cli": "workspace:*"
   },
   "devDependencies": {
     "astro": "^7.2.9",

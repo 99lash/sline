@@ -53,12 +53,12 @@ importers:
 
   packages/site:
     dependencies:
-      '@ashrad/sline':
-        specifier: workspace:*
-        version: link:../sline
       '@sline/core':
         specifier: workspace:*
         version: link:../core
+      sline-cli:
+        specifier: workspace:*
+        version: link:../sline
     devDependencies:
       astro:
         specifier: ^7.2.9
